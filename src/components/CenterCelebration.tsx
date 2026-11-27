@@ -8,6 +8,7 @@ export type CelebrationKind =
   | 'jail'
   | 'release'
   | 'auction'
+  | 'travel'
   | 'cash'
 
 export interface CelebrationInput {
@@ -32,6 +33,7 @@ const META: Record<CelebrationKind, { kicker: string; foot: string }> = {
   jail: { kicker: 'SECURITY LOCKDOWN', foot: '行动已暂停' },
   release: { kicker: 'SECURITY RELEASED', foot: '行动已恢复' },
   auction: { kicker: 'AUCTION COMPLETE', foot: '竞拍地产已交割' },
+  travel: { kicker: 'TRAVEL DEPARTURE', foot: '下一站，出发' },
   cash: { kicker: 'CASH OUT', foot: '资金已从账户扣除' },
 }
 
@@ -109,6 +111,22 @@ function CelebrationArt({ kind }: { kind: CelebrationKind }) {
         <line className="celebration-line" x1="34" y1="92" x2="86" y2="92" />
         <path className="celebration-auction-spark" d="M42 40 30 28m48 48 12 12" />
         <circle className="celebration-node" cx="70" cy="86" r="2.6" />
+      </svg>
+    )
+  }
+
+  if (kind === 'travel') {
+    return (
+      <svg viewBox="0 0 120 120" aria-hidden>
+        <circle className="celebration-travel-sun" cx="76" cy="38" r="18" />
+        <path
+          className="celebration-travel-route"
+          d="M14 92c24-18 34 2 48-24S82 35 106 30"
+        />
+        <path className="celebration-travel-plane" d="M79 31l27 11-25 7 6-9z" />
+        <path className="celebration-travel-fold" d="M84 40l13 2" />
+        <circle className="celebration-node" cx="14" cy="92" r="3" />
+        <circle className="celebration-node node-b" cx="106" cy="30" r="3" />
       </svg>
     )
   }

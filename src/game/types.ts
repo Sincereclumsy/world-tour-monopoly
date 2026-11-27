@@ -16,7 +16,7 @@ export type TileType =
   | 'chest'
   | 'tax'
   | 'jail'
-  | 'freeparking'
+  | 'travel'
   | 'gotojail'
 
 export interface TileDef {
@@ -92,6 +92,7 @@ export type Pending =
       turnId: number
       step: number
     }
+  | { type: 'travel'; tileId: number; note: string }
   | null
 
 export interface GameState {
@@ -142,6 +143,8 @@ export type Action =
   | { type: 'BID'; bidderId?: number; increment?: number }
   | { type: 'AUCTION_PASS'; bidderId?: number }
   | { type: 'FORCE_BUY'; tileId: number }
+  | { type: 'TRAVEL'; tileId: number }
+  | { type: 'TRAVEL_DECLINE' }
   | { type: 'START_COOPERATION'; initiatorId: number; partnerId: number }
   | { type: 'REJECT_COOPERATION'; initiatorId: number; partnerId: number }
   | { type: 'END_COOPERATION'; playerId: number }

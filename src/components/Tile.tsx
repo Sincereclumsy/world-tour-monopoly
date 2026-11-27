@@ -150,11 +150,11 @@ export function Tile({
           </div>
         )}
 
-        {tile.type === 'freeparking' && (
+        {tile.type === 'travel' && (
           <div className="corner-face">
-            <span className="corner-en">FREE</span>
-            <span className="corner-name">免费停车</span>
-            <span className="corner-sub">歇一歇</span>
+            <span className="corner-en">TRAVEL</span>
+            <span className="corner-name">旅游</span>
+            <span className="corner-sub">$70 任选目的地</span>
           </div>
         )}
 

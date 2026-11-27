@@ -94,7 +94,7 @@ export function CenterPanel({
       kicker: `P${player.id + 1} · ${isChance ? 'CHANCE RESOLVED' : 'FORTUNE RESOLVED'}`,
       title: isChance ? '机会卡' : '命运卡',
       detail: `「${pending.text}」`,
-      color: isChance ? '#ff2e9a' : '#22d3ee',
+      color: isChance ? '#C85F5A' : '#2F7A76',
     })
     dispatch({ type: 'RESOLVE_CARD' })
   }
@@ -383,7 +383,7 @@ export function CenterPanel({
       {!animating && pending?.type === 'card' && (
         <div
           className={`event-card card-draw ${pending.kind === 'chance' ? 'is-chance' : 'is-fortune'}`}
-          style={{ borderTopColor: pending.kind === 'chance' ? '#ff2e9a' : '#22d3ee' }}
+          style={{ borderTopColor: pending.kind === 'chance' ? '#C85F5A' : '#2F7A76' }}
         >
           <div className="event-kicker">
             {pending.kind === 'chance' ? 'CHANCE CARD' : 'FORTUNE CARD'}
@@ -411,6 +411,20 @@ export function CenterPanel({
           ) : (
             <p className="online-card-wait">等待 {player.name} 确认卡牌</p>
           )}
+        </div>
+      )}
+
+      {!animating && pending?.type === 'travel' && !canControl && (
+        <div className="event-card travel-wait-card">
+          <div className="event-kicker">TRAVEL DESK · WORLD TOUR</div>
+          <div className="event-title-row">
+            <span className="event-title">旅游</span>
+            <span className="event-en">TRAVEL</span>
+          </div>
+          <p className="card-draw-text">「支付 $70，任选一个目的地直接到达」</p>
+          <p className="online-card-wait">
+            等待 {player.name} 选择旅游目的地，或放弃并留在原地
+          </p>
         </div>
       )}
 

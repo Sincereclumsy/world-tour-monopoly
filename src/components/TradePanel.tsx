@@ -195,7 +195,7 @@ export function TradePanel({
         kicker: `TRADE INVITATION · TO ${partner.name}`,
         title: '交易邀请已发送',
         detail: `给出 ${offerSummary} · 得到 ${requestSummary} · 等待对方回应`,
-        color: '#22d3ee',
+        color: '#2F7A76',
       })
       onPropose?.({
         toId: partner.id,
@@ -212,7 +212,7 @@ export function TradePanel({
       kicker: `TRADE CONFIRMED · P${player.id + 1} ⇄ P${partner.id + 1}`,
       title: '交易完成',
       detail: `给出 ${offerSummary} · 得到 ${requestSummary}`,
-      color: '#22d3ee',
+      color: '#2F7A76',
     })
     dispatch({
       type: 'TRADE',

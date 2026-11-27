@@ -19,11 +19,13 @@ import { SidePanel } from './components/SidePanel'
 import { Toast, type ToastData, type ToastInput } from './components/Toast'
 import { TradePanel } from './components/TradePanel'
 import { TradePrompt } from './components/TradePrompt'
+import { TravelPanel } from './components/TravelPanel'
 import {
   BOARD,
   FORCED_BUY_COMPENSATION_PERCENT,
   GROUP_INFO,
   HOTEL_LEVEL,
+  TRAVEL_COST,
   buildCost,
   forcedBuyMultiplier,
   forcedBuyPrice,
@@ -68,6 +70,12 @@ export default function App() {
           isHost: online.isHost,
         }
       : null
+  const viewerCanControl = Boolean(
+    game &&
+      (!onlineActive ||
+        (online.localPlayerId !== null &&
+          game.current === online.localPlayerId)),
+  )
   const [animating, setAnimating] = useState(false)
   const [managing, setManaging] = useState(false)
   const [trading, setTrading] = useState(false)
@@ -170,7 +178,7 @@ export default function App() {
           title: '联合阵线成立',
           subtitle: `${members[0].name} + ${members[1].name}`,
           detail: '互相免租 · 联合开发 · 代建 85% · 对外收租 120%',
-          accent: '#B6F34A',
+          accent: '#2F7A76',
           playerColor: members[0].color,
           secondaryColor: members[1].color,
         })
@@ -185,9 +193,30 @@ export default function App() {
           title: '联合阵线终止',
           subtitle: `${members[0].name} + ${members[1].name}`,
           detail: '合作效果已解除 · 双方恢复独立',
-          accent: '#FF5C7A',
+          accent: '#C85F5A',
           playerColor: members[0].color,
           secondaryColor: members[1].color,
+        })
+      }
+    }
+
+    if (events.length === 0) {
+      const wasTravel = previous.pending?.type === 'travel'
+      const actor = game.players[game.current]
+      const actorBefore = actor
+        ? previous.players.find((player) => player.id === actor.id)
+        : undefined
+
+      if (wasTravel && actor && actorBefore && actor.pos !== actorBefore.pos) {
+        const tile = BOARD[actor.pos]
+        const info = tile.group ? GROUP_INFO[tile.group] : null
+        events.push({
+          kind: 'travel',
+          title: tile.name,
+          subtitle: `${actor.name} 旅游出发`,
+          detail: `支付 $${TRAVEL_COST} · 直接抵达`,
+          accent: info?.color ?? '#2F7A76',
+          playerColor: actor.color,
         })
       }
     }
@@ -203,7 +232,7 @@ export default function App() {
           title: '入狱',
           subtitle: `${jailed.name} 被送入监狱`,
           detail: '行动暂停 · 等待出狱',
-          accent: '#FF5C7A',
+          accent: '#C85F5A',
           playerColor: jailed.color,
         })
       }
@@ -220,7 +249,7 @@ export default function App() {
           title: '出狱',
           subtitle: `${released.name} 重返棋盘`,
           detail: '行动恢复',
-          accent: '#B6F34A',
+          accent: '#2F7A76',
           playerColor: released.color,
         })
       }
@@ -576,6 +605,17 @@ export default function App() {
             localPlayerId={online.localPlayerId}
           />
         )}
+
+        {!animating &&
+          viewerCanControl &&
+          game.pending?.type === 'travel' && (
+            <TravelPanel
+              state={game}
+              player={game.players[game.current]}
+              dispatch={dispatch}
+              onNotify={notify}
+            />
+          )}
 
         {cooperationDialog &&
           game.phase !== 'gameover' &&

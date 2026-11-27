@@ -19,7 +19,7 @@ await build({
 })
 
 const { createGame, reduce } = await import('../.tmp/engine.mjs')
-const { BOARD, GROUP_TILES, buildCost } = await import('../.tmp/board.mjs')
+const { BOARD, GROUP_TILES, TRAVEL_COST, buildCost } = await import('../.tmp/board.mjs')
 
 const COLORS = ['#b23a2e', '#2c5f8a', '#2f6b4f', '#5c3a6e']
 const NAMES = ['甲', '乙', '丙', '丁']
@@ -146,6 +146,22 @@ for (let gameIndex = 0; gameIndex < 200; gameIndex += 1) {
         state = reduce(state, { type: action })
       } else if (state.pending?.type === 'card') {
         state = reduce(state, { type: 'RESOLVE_CARD' })
+      } else if (state.pending?.type === 'travel') {
+        const player = state.players[state.current]
+        const destinations = BOARD.filter(
+          (tile) => tile.type !== 'jail' && tile.id !== player.pos,
+        )
+        if (
+          player.cash >= TRAVEL_COST &&
+          destinations.length > 0 &&
+          Math.random() < 0.65
+        ) {
+          const destination =
+            destinations[Math.floor(Math.random() * destinations.length)]
+          state = reduce(state, { type: 'TRAVEL', tileId: destination.id })
+        } else {
+          state = reduce(state, { type: 'TRAVEL_DECLINE' })
+        }
       } else if (state.pending?.type === 'auction') {
         const auction = state.pending
         const bidder = state.players[auction.turnId]

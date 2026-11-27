@@ -3,6 +3,7 @@ import type { GroupId, TileDef } from './types'
 export const START_CASH = 1500
 export const GO_SALARY = 200
 export const JAIL_FINE = 50
+export const TRAVEL_COST = 70
 export const GO_POS = 0
 export const JAIL_POS = 10
 export const MAX_ROUNDS = 15
@@ -94,7 +95,7 @@ export const BOARD: TileDef[] = [
   { id: 17, type: 'property', name: '东京', en: 'TOKYO', group: 'japan', price: 200, rent: 20 },
   { id: 18, type: 'chance', name: '机会' },
   { id: 19, type: 'property', name: '北京', en: 'BEIJING', group: 'china', price: 220, rent: 22 },
-  { id: 20, type: 'freeparking', name: '免费停车' },
+  { id: 20, type: 'travel', name: '旅游' },
   { id: 21, type: 'property', name: '上海', en: 'SHANGHAI', group: 'china', price: 220, rent: 22 },
   { id: 22, type: 'chance', name: '机会' },
   { id: 23, type: 'property', name: '香港', en: 'HONG KONG', group: 'china', price: 240, rent: 24 },

@@ -18,6 +18,7 @@ import {
   RENT_IMMUNITY_ROUNDS,
   START_CASH,
   TRADE_BONUS,
+  TRAVEL_COST,
   buildCost,
   forcedBuyMultiplier,
   forcedBuyPrice,
@@ -208,6 +209,10 @@ export function reduce(state: GameState, action: Action): GameState {
       return doPassAuction(s, action)
     case 'FORCE_BUY':
       return doForceBuy(s, action.tileId)
+    case 'TRAVEL':
+      return doTravel(s, action.tileId)
+    case 'TRAVEL_DECLINE':
+      return doDeclineTravel(s)
     case 'START_COOPERATION':
       return doStartCooperation(s, action)
     case 'REJECT_COOPERATION':
@@ -358,6 +363,47 @@ function doEndTurn(s: GameState): GameState {
   if (s.phase !== 'pending' || s.pending?.type !== 'ack') return s
   s.pending = null
   endTurnOrContinue(s)
+  return s
+}
+
+function doTravel(s: GameState, tileId: number): GameState {
+  if (s.phase !== 'pending' || s.pending?.type !== 'travel') return s
+
+  const p = currentPlayer(s)
+  const tile = BOARD[tileId]
+  if (!tile || tile.type === 'jail') return s
+  if (p.cash < TRAVEL_COST) return s
+
+  p.cash -= TRAVEL_COST
+  s.pending = null
+  p.pos = tileId
+  const ctx: Ctx = {
+    msgs: [`支付 $${TRAVEL_COST} 旅游，前往「${tile.name}」。`],
+  }
+  addLog(s, `${p.name} 支付 $${TRAVEL_COST} 旅游，前往「${tile.name}」。`)
+
+  // 直接到达目的地，不额外领取经过起点的工资。
+  if (tile.type !== 'travel') {
+    resolveTile(s, p, tileId, 0, ctx)
+  }
+
+  if ((s.phase as GameState['phase']) === 'gameover') return s
+  if (s.pending) return s
+  if (p.bankrupt) {
+    setAck(s, ctx.msgs.join(' ') || `${p.name} 破产出局。`)
+    return s
+  }
+
+  setAck(s, ctx.msgs.join(' '))
+  return s
+}
+
+function doDeclineTravel(s: GameState): GameState {
+  if (s.phase !== 'pending' || s.pending?.type !== 'travel') return s
+  const p = currentPlayer(s)
+  s.pending = null
+  addLog(s, `${p.name} 放弃旅游，留在原地。`)
+  setAck(s, `${p.name} 放弃旅游，停在旅游格原地。`)
   return s
 }
 
@@ -968,9 +1014,12 @@ function resolveTile(s: GameState, p: Player, tileId: number, depth: number, ctx
       ctx.msgs.push('只是路过监狱，探望一下，安全无事。')
       return
 
-    case 'freeparking':
-      ctx.msgs.push('免费停车，在这里歇一歇。')
+    case 'travel': {
+      const note = ctx.msgs.join(' ')
+      s.pending = { type: 'travel', tileId: tile.id, note }
+      s.phase = 'pending'
       return
+    }
 
     case 'gotojail':
       sendToJail(s, p)
