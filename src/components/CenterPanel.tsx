@@ -116,30 +116,45 @@ export function CenterPanel({
         <svg className="center-globe" viewBox="0 0 400 400">
           <defs>
             <radialGradient id="globe-fill" cx="34%" cy="28%" r="78%">
-              <stop offset="0%" stopColor="#1f7b99" stopOpacity="0.55" />
-              <stop offset="42%" stopColor="#33297d" stopOpacity="0.5" />
-              <stop offset="78%" stopColor="#140f2e" stopOpacity="0.62" />
-              <stop offset="100%" stopColor="#070a12" stopOpacity="0.35" />
+              <stop offset="0%" stopColor="#fffaf0" />
+              <stop offset="44%" stopColor="#f4e8d2" />
+              <stop offset="100%" stopColor="#dfe9d9" />
             </radialGradient>
             <radialGradient id="globe-shine" cx="30%" cy="24%" r="48%">
-              <stop offset="0%" stopColor="#bff8ff" stopOpacity="0.3" />
-              <stop offset="100%" stopColor="#bff8ff" stopOpacity="0" />
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.65" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
             </radialGradient>
             <radialGradient id="globe-wash" cx="76%" cy="80%" r="64%">
-              <stop offset="0%" stopColor="#ff2e9a" stopOpacity="0.34" />
-              <stop offset="55%" stopColor="#8b5cf6" stopOpacity="0.12" />
-              <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0" />
+              <stop offset="0%" stopColor="#d95d4e" stopOpacity="0.12" />
+              <stop offset="55%" stopColor="#d9a441" stopOpacity="0.1" />
+              <stop offset="100%" stopColor="#d9a441" stopOpacity="0" />
             </radialGradient>
             <linearGradient id="globe-rim" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#22d3ee" />
-              <stop offset="55%" stopColor="#8b5cf6" />
-              <stop offset="100%" stopColor="#ff2e9a" />
+              <stop offset="0%" stopColor="#2f7a76" />
+              <stop offset="55%" stopColor="#d9a441" />
+              <stop offset="100%" stopColor="#d95d4e" />
             </linearGradient>
+            <clipPath id="globe-clip">
+              <circle cx="200" cy="200" r="142" />
+            </clipPath>
           </defs>
 
           <circle className="globe-fill" cx="200" cy="200" r="142" />
           <circle cx="200" cy="200" r="142" fill="url(#globe-shine)" />
           <circle cx="200" cy="200" r="142" fill="url(#globe-wash)" />
+
+          <g className="globe-continents" clipPath="url(#globe-clip)">
+            <path d="M78 130c8-26 42-38 70-26 20 8 22 28 10 44-10 12-8 28-22 36-16 10-28-2-36-18-14-8-30-18-22-36Z" />
+            <path d="M142 206c14-8 28-2 32 14 6 20-6 38-14 60-6 16-20 20-24 4-4-18-12-38-6-56Z" />
+            <path d="M206 110c14-10 32-8 44 4 12 12 4 26-8 34 2 18 18 40 10 66-6 22-22 44-34 60-12 16-24 6-22-14 2-22-10-38-8-60 2-22-8-40 0-58 4-14 10-24 18-32Z" />
+            <path d="M244 112c26-16 56-8 72 12 16 20 12 42-4 54-12 10-26 8-38 18-12 10-26 2-32-12-6-14 0-30-6-42-4-12 0-22 8-30Z" />
+            <path d="M286 246c16-8 34-2 38 12 4 14-10 24-24 22-14-2-22-16-14-34Z" />
+          </g>
+          <path
+            className="globe-route"
+            d="M104 154c38-40 112-48 190-8 28 16 24 56-6 78-40 30-104 34-142 6"
+            clipPath="url(#globe-clip)"
+          />
 
           <g className="globe-grid">
             <circle cx="200" cy="200" r="160" />

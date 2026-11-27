@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { GROUP_INFO, GROUP_ORDER, GROUP_TILES } from '../game/board'
 
-const PLAYER_COLORS = ['#FF4D6D', '#22D3EE', '#B6F34A', '#A78BFA']
+const PLAYER_COLORS = ['#D95D4E', '#2F7A76', '#C58B2A', '#7A6A9A']
 
 interface Props {
   onStart: (names: string[], colors: string[]) => void

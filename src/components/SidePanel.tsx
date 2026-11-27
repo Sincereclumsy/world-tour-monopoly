@@ -84,13 +84,13 @@ function WealthRow({
       style={
         active
           ? {
-              borderColor: `${player.color}88`,
-              boxShadow: `0 0 26px ${player.color}1f, inset 0 0 0 1px ${player.color}2e`,
+              borderColor: player.color,
+              boxShadow: `0 3px 0 rgba(94, 76, 51, 0.1), inset 0 0 0 1px rgba(255, 251, 242, 0.9)`,
             }
           : coalitionMember
             ? {
-                borderColor: `${player.color}55`,
-                background: `linear-gradient(90deg, ${player.color}12, transparent 72%)`,
+                borderColor: `${player.color}66`,
+                background: 'linear-gradient(90deg, rgba(255, 250, 239, 0.96), rgba(248, 239, 222, 0.66))',
               }
             : undefined
       }

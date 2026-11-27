@@ -1,6 +1,6 @@
 import type { Action, GameState } from '../game/types'
 
-export const ONLINE_PLAYER_COLORS = ['#FF4D6D', '#22D3EE', '#B6F34A', '#A78BFA']
+export const ONLINE_PLAYER_COLORS = ['#D95D4E', '#2F7A76', '#C58B2A', '#7A6A9A']
 export const MIN_ONLINE_PLAYERS = 2
 export const MAX_ONLINE_PLAYERS = 4
 

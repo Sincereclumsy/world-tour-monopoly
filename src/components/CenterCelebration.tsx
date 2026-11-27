@@ -136,13 +136,17 @@ export function CenterCelebration({ data }: { data: CelebrationData }) {
           '--accent': data.accent,
           '--player': data.playerColor,
           '--player2': data.secondaryColor ?? data.playerColor,
-          background: `radial-gradient(circle at 50% 38%, ${data.accent}30, transparent 62%), linear-gradient(155deg, #0b101c, #060910)`,
+          background: `radial-gradient(circle at 50% 38%, ${data.accent}20, transparent 64%), linear-gradient(155deg, #fffaf0, #f1e2c7)`,
         } as CSSProperties
       }
     >
       <span className="celebration-grid" aria-hidden />
       <span className="celebration-ring" aria-hidden />
       <span className="celebration-scan" aria-hidden />
+      <span className="celebration-stamp" aria-hidden>
+        <span>WORLD TOUR</span>
+        <b>AIR MAIL</b>
+      </span>
 
       <div className="celebration-art">
         <CelebrationArt kind={data.kind} />

@@ -56,19 +56,21 @@ export function Tile({
             : '50% 50%'
 
   const ownerWash = owner
-    ? `linear-gradient(180deg, ${owner.color}18, ${owner.color}06), `
+    ? `linear-gradient(180deg, ${owner.color}14, transparent 62%), `
     : ''
 
   const tileStyle: CSSProperties = {
     ...style,
     ...(group
       ? {
-          background: `${ownerWash}radial-gradient(140% 110% at ${tintOrigin}, ${group.color}29, transparent 62%), linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.012))`,
+          background: `${ownerWash}radial-gradient(125% 105% at ${tintOrigin}, ${group.color}20, transparent 70%), #fbf5e7`,
         }
-      : {}),
+      : owner
+        ? { background: `${ownerWash}#fbf5e7` }
+        : {}),
     ...(owner
       ? {
-          boxShadow: `inset 0 0 0 2px ${owner.color}, inset 0 0 26px ${owner.color}40`,
+          boxShadow: `inset 0 0 0 2px ${owner.color}, inset 0 0 0 3px rgba(255, 250, 239, .72)`,
         }
       : {}),
   }
@@ -85,10 +87,7 @@ export function Tile({
       }
     >
       {group && (
-        <span
-          className="color-band"
-          style={{ background: group.color, boxShadow: `0 0 14px ${group.color}66` }}
-        >
+        <span className="color-band" style={{ background: group.color }}>
           <span className="band-label">{group.name}</span>
         </span>
       )}
@@ -188,7 +187,7 @@ export function Tile({
       {owner && (
         <span
           className="owner-badge"
-          style={{ background: owner.color, boxShadow: `0 0 12px ${owner.color}aa` }}
+          style={{ background: owner.color }}
           title={`属于 ${owner.name}`}
         >
           P{owner.id + 1}
@@ -208,12 +207,10 @@ export function Tile({
                 className="ship-rot"
                 style={{ transform: `rotate(${shipRotation}deg)` }}
               >
-                <svg viewBox="0 0 24 26" className="ship-svg" aria-hidden>
-                  <path className="ship-fin" d="M4.8 19.4 L10.2 15.6 L10.2 19.4 Z" />
-                  <path className="ship-fin" d="M19.2 19.4 L13.8 15.6 L13.8 19.4 Z" />
-                  <path className="ship-body" d="M12 1.6 L17.6 18.6 L12 15.4 L6.4 18.6 Z" />
-                  <path className="ship-cockpit" d="M12 5.4 L14 11.9 L12 10.4 L10 11.9 Z" />
-                  <path className="ship-flame" d="M10.9 19.4 L12 24.6 L13.1 19.4 Z" />
+                <svg viewBox="0 0 24 24" className="ship-svg" aria-hidden>
+                  <circle className="ship-token-base" cx="12" cy="12" r="9.2" />
+                  <path className="ship-body" d="M12 3.2 19 20.2 12 16.2 5 20.2Z" />
+                  <path className="ship-cockpit" d="M12 6.3 14.7 15.1 12 13.6 9.3 15.1Z" />
                 </svg>
               </span>
             </span>

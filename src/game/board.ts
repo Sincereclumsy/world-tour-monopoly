@@ -50,15 +50,15 @@ export function forcedBuyPrice(tile: TileDef, used: number): number {
 }
 
 export const GROUP_INFO: Record<GroupId, { name: string; en: string; color: string }> = {
-  spain: { name: '西班牙', en: 'SPAIN', color: '#FF8A3D' },
-  brazil: { name: '巴西', en: 'BRAZIL', color: '#FFD23F' },
-  italy: { name: '意大利', en: 'ITALY', color: '#FF5C8A' },
-  japan: { name: '日本', en: 'JAPAN', color: '#FF4D4D' },
-  china: { name: '中国', en: 'CHINA', color: '#FF2E9A' },
-  france: { name: '法国', en: 'FRANCE', color: '#4F8BFF' },
-  uk: { name: '英国', en: 'UNITED KINGDOM', color: '#2BD97C' },
-  germany: { name: '德国', en: 'GERMANY', color: '#A66BFF' },
-  usa: { name: '美国', en: 'UNITED STATES', color: '#22D3EE' },
+  spain: { name: '西班牙', en: 'SPAIN', color: '#D89073' },
+  brazil: { name: '巴西', en: 'BRAZIL', color: '#E7C36B' },
+  italy: { name: '意大利', en: 'ITALY', color: '#D98B97' },
+  japan: { name: '日本', en: 'JAPAN', color: '#DC7D64' },
+  china: { name: '中国', en: 'CHINA', color: '#C58CA3' },
+  france: { name: '法国', en: 'FRANCE', color: '#8BAFD3' },
+  uk: { name: '英国', en: 'UNITED KINGDOM', color: '#7EAE9E' },
+  germany: { name: '德国', en: 'GERMANY', color: '#A8B77E' },
+  usa: { name: '美国', en: 'UNITED STATES', color: '#8196B8' },
 }
 
 export const GROUP_ORDER: GroupId[] = [
