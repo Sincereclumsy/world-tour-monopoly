@@ -89,7 +89,6 @@ export default function App() {
   const celebrationId = useRef(0)
   const lastRound = useRef<number | null>(null)
   const previousGame = useRef<GameState | null>(null)
-  const skipCashLoss = useRef(false)
   const pendingCelebration = useRef<CelebrationInput | null>(null)
 
   useEffect(() => {
@@ -154,14 +153,11 @@ export default function App() {
     previousGame.current = game
 
     if (!previous || !game) {
-      skipCashLoss.current = false
       pendingCelebration.current = null
       return
     }
     if (previous === game) return
 
-    const skipCash = skipCashLoss.current
-    skipCashLoss.current = false
     const events: CelebrationInput[] = []
 
     if (!previous.cooperation && game.cooperation) {
@@ -285,36 +281,6 @@ export default function App() {
       }
     }
 
-    const ownershipOrBuildChanged = BOARD.some(
-      (tile) =>
-        previous.ownership[tile.id] !== game.ownership[tile.id] ||
-        (previous.houses[tile.id] ?? 0) !== (game.houses[tile.id] ?? 0),
-    )
-
-    if (events.length === 0 && !skipCash && !ownershipOrBuildChanged) {
-      let loser: (typeof game.players)[number] | null = null
-      let loss = 0
-      for (const player of game.players) {
-        const before = previous.players.find((entry) => entry.id === player.id)
-        if (!before) continue
-        const delta = player.cash - before.cash
-        if (delta < loss) {
-          loss = delta
-          loser = player
-        }
-      }
-      if (loser && loss < 0) {
-        events.push({
-          kind: 'cash',
-          title: '现金支出',
-          subtitle: `${loser.name} -${money(Math.abs(loss))}`,
-          detail: '资金已从账户扣除',
-          accent: '#FF5C7A',
-          playerColor: loser.color,
-        })
-      }
-    }
-
     if (events.length > 0) {
       const moved = game.players.some((player) => {
         const before = previous.players.find((entry) => entry.id === player.id)
@@ -366,13 +332,6 @@ export default function App() {
       online.sendAction(action)
       return
     }
-
-    skipCashLoss.current =
-      action.type === 'BUY' ||
-      action.type === 'BUILD' ||
-      action.type === 'FORCE_BUY' ||
-      action.type === 'BID' ||
-      action.type === 'AUCTION_PASS'
 
     if (action.type === 'BUY' && game?.pending?.type === 'buy') {
       const tile = BOARD[game.pending.tileId]
