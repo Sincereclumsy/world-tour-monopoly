@@ -1,0 +1,147 @@
+export type GroupId =
+  | 'spain'
+  | 'brazil'
+  | 'italy'
+  | 'japan'
+  | 'china'
+  | 'france'
+  | 'uk'
+  | 'germany'
+  | 'usa'
+
+export type TileType =
+  | 'go'
+  | 'property'
+  | 'chance'
+  | 'chest'
+  | 'tax'
+  | 'jail'
+  | 'freeparking'
+  | 'gotojail'
+
+export interface TileDef {
+  id: number
+  type: TileType
+  name: string
+  en?: string
+  group?: GroupId
+  price?: number
+  rent?: number
+  amount?: number
+}
+
+export interface Player {
+  id: number
+  name: string
+  color: string
+  cash: number
+  pos: number
+  inJail: boolean
+  jailTurns: number
+  jailCards: number
+  bankrupt: boolean
+  tradeBonusRound: number
+  forcedBuysUsed: number
+}
+
+export interface RentShare {
+  ownerId: number
+  beneficiaryId: number
+  percent: number
+}
+
+export interface RentImmunity {
+  playerId: number
+  groupId: GroupId
+  expiresRound: number
+}
+
+export interface Cooperation {
+  memberIds: number[]
+  startedRound: number
+}
+
+export interface CooperationInvite {
+  leaderId: number
+  initiatorId: number
+  partnerId: number
+  checkedRound: number
+}
+
+export interface WealthEntry {
+  playerId: number
+  total: number
+}
+
+export type Pending =
+  | { type: 'buy'; tileId: number; note: string }
+  | { type: 'ack'; text: string }
+  | {
+      type: 'card'
+      kind: 'chance' | 'chest'
+      cardId: string
+      text: string
+      note: string
+    }
+  | {
+      type: 'auction'
+      tileId: number
+      highBid: number
+      highBidder: number | null
+      activeIds: number[]
+      turnId: number
+      step: number
+    }
+  | null
+
+export interface GameState {
+  players: Player[]
+  current: number
+  phase: 'roll' | 'pending' | 'gameover'
+  dice: [number, number] | null
+  rollSeq: number
+  doublesCount: number
+  extraRoll: boolean
+  ownership: Record<number, number | null>
+  houses: Record<number, number>
+  mortgaged: Record<number, boolean>
+  rentShares: Partial<Record<GroupId, RentShare>>
+  rentImmunities: RentImmunity[]
+  wealthRanking: WealthEntry[]
+  cooperation: Cooperation | null
+  cooperationInvite: CooperationInvite | null
+  pending: Pending
+  log: string[]
+  winner: number | null
+  round: number
+  maxRounds: number
+  turnCount: number
+  endReason: 'last-standing' | 'rounds' | null
+}
+
+export type Action =
+  | { type: 'ROLL' }
+  | { type: 'BUY' }
+  | { type: 'SKIP' }
+  | { type: 'END_TURN' }
+  | { type: 'PAY_BAIL' }
+  | { type: 'USE_JAIL_CARD' }
+  | { type: 'RESOLVE_CARD' }
+  | { type: 'BUILD'; tileId: number }
+  | { type: 'SELL_HOUSE'; tileId: number }
+  | { type: 'MORTGAGE'; tileId: number }
+  | { type: 'UNMORTGAGE'; tileId: number }
+  | {
+      type: 'TRADE'
+      toId: number
+      offerCash: number
+      requestCash: number
+      offerTiles: number[]
+      requestTiles: number[]
+    }
+  | { type: 'BID'; bidderId?: number; increment?: number }
+  | { type: 'AUCTION_PASS'; bidderId?: number }
+  | { type: 'FORCE_BUY'; tileId: number }
+  | { type: 'START_COOPERATION'; initiatorId: number; partnerId: number }
+  | { type: 'REJECT_COOPERATION'; initiatorId: number; partnerId: number }
+  | { type: 'END_COOPERATION'; playerId: number }

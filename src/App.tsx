@@ -1,0 +1,656 @@
+import { useEffect, useRef, useState } from 'react'
+import { Board } from './components/Board'
+import { CenterPanel } from './components/CenterPanel'
+import { AcquirePanel } from './components/AcquirePanel'
+import { AuctionPanel } from './components/AuctionPanel'
+import {
+  CenterCelebration,
+  type CelebrationData,
+  type CelebrationInput,
+} from './components/CenterCelebration'
+import { CooperationPanel } from './components/CooperationPanel'
+import { CooperationPrompt } from './components/CooperationPrompt'
+import { GameOver } from './components/GameOver'
+import { OnlineLobby } from './components/OnlineLobby'
+import { PropertyManager } from './components/PropertyManager'
+import { RulesPanel } from './components/RulesPanel'
+import { Setup } from './components/Setup'
+import { SidePanel } from './components/SidePanel'
+import { Toast, type ToastData, type ToastInput } from './components/Toast'
+import { TradePanel } from './components/TradePanel'
+import { TradePrompt } from './components/TradePrompt'
+import {
+  BOARD,
+  FORCED_BUY_COMPENSATION_PERCENT,
+  GROUP_INFO,
+  HOTEL_LEVEL,
+  buildCost,
+  forcedBuyMultiplier,
+  forcedBuyPrice,
+} from './game/board'
+import { createGame, reduce } from './game/engine'
+import type { Action, GameState } from './game/types'
+import { useOnlineRoom } from './online/useOnlineRoom'
+import {
+  playAcquire,
+  playAuctionPass,
+  playBid,
+  playBuild,
+  playCardConfirm,
+  playCash,
+  playCoalition,
+  playCoalitionEnd,
+  playDice,
+  playGameOver,
+  playHologram,
+  playMaintenance,
+  playMove,
+  playPurchase,
+  playTrade,
+  setSoundMuted,
+} from './sound'
+
+export default function App() {
+  const [game, setGame] = useState<GameState | null>(null)
+  const [entryMode, setEntryMode] = useState<'local' | 'online'>('local')
+  const online = useOnlineRoom(setGame)
+  const onlineActive = Boolean(
+    online.roomCode &&
+      game &&
+      online.phase !== 'idle' &&
+      online.phase !== 'error',
+  )
+  const onlineInfo =
+    online.roomCode && game
+      ? {
+          roomCode: online.roomCode,
+          localPlayerId: online.localPlayerId ?? -1,
+          isHost: online.isHost,
+        }
+      : null
+  const [animating, setAnimating] = useState(false)
+  const [managing, setManaging] = useState(false)
+  const [trading, setTrading] = useState(false)
+  const [acquiring, setAcquiring] = useState(false)
+  const [cooperationDialog, setCooperationDialog] = useState<'propose' | 'end' | null>(
+    null,
+  )
+  const [rulesOpen, setRulesOpen] = useState(false)
+  const [toast, setToast] = useState<ToastData | null>(null)
+  const [celebration, setCelebration] = useState<CelebrationData | null>(null)
+  const [muted, setMuted] = useState(() => {
+    try {
+      return window.localStorage.getItem('wt-muted') === '1'
+    } catch {
+      return false
+    }
+  })
+  const toastId = useRef(0)
+  const celebrationId = useRef(0)
+  const lastRound = useRef<number | null>(null)
+  const previousGame = useRef<GameState | null>(null)
+  const skipCashLoss = useRef(false)
+  const pendingCelebration = useRef<CelebrationInput | null>(null)
+
+  useEffect(() => {
+    setSoundMuted(muted)
+    try {
+      window.localStorage.setItem('wt-muted', muted ? '1' : '0')
+    } catch {
+      // ignore storage failures
+    }
+  }, [muted])
+
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 2000)
+    return () => window.clearTimeout(timer)
+  }, [toast])
+
+  useEffect(() => {
+    if (!celebration) return
+    const timer = window.setTimeout(() => setCelebration(null), 2000)
+    return () => window.clearTimeout(timer)
+  }, [celebration])
+
+  useEffect(() => {
+    if (animating) playMove()
+  }, [animating])
+
+  useEffect(() => {
+    if (game?.phase === 'gameover') playGameOver()
+  }, [game?.phase])
+
+  useEffect(() => {
+    const round = game?.round ?? null
+    if (round === null) {
+      lastRound.current = null
+      return
+    }
+    if (lastRound.current !== null && round !== lastRound.current) {
+      playMaintenance()
+    }
+    lastRound.current = round
+  }, [game?.round])
+
+  useEffect(() => {
+    setManaging(false)
+    setTrading(false)
+    setAcquiring(false)
+    setCooperationDialog(null)
+  }, [game?.current, game?.phase])
+
+  const money = (value: number) => `$${value.toLocaleString('en-US')}`
+
+  const celebrate = (input: CelebrationInput) => {
+    pendingCelebration.current = null
+    celebrationId.current += 1
+    playHologram()
+    setCelebration({ ...input, id: celebrationId.current })
+  }
+
+  useEffect(() => {
+    const previous = previousGame.current
+    previousGame.current = game
+
+    if (!previous || !game) {
+      skipCashLoss.current = false
+      pendingCelebration.current = null
+      return
+    }
+    if (previous === game) return
+
+    const skipCash = skipCashLoss.current
+    skipCashLoss.current = false
+    const events: CelebrationInput[] = []
+
+    if (!previous.cooperation && game.cooperation) {
+      const members = game.cooperation.memberIds
+        .map((id) => game.players[id])
+        .filter((player): player is NonNullable<typeof player> => Boolean(player))
+      if (members.length === 2) {
+        events.push({
+          kind: 'cooperation',
+          title: '联合阵线成立',
+          subtitle: `${members[0].name} + ${members[1].name}`,
+          detail: '互相免租 · 联合开发 · 代建 85% · 对外收租 120%',
+          accent: '#B6F34A',
+          playerColor: members[0].color,
+          secondaryColor: members[1].color,
+        })
+      }
+    } else if (previous.cooperation && !game.cooperation) {
+      const members = previous.cooperation.memberIds
+        .map((id) => game.players[id] ?? previous.players[id])
+        .filter((player): player is NonNullable<typeof player> => Boolean(player))
+      if (members.length === 2) {
+        events.push({
+          kind: 'cooperationEnd',
+          title: '联合阵线终止',
+          subtitle: `${members[0].name} + ${members[1].name}`,
+          detail: '合作效果已解除 · 双方恢复独立',
+          accent: '#FF5C7A',
+          playerColor: members[0].color,
+          secondaryColor: members[1].color,
+        })
+      }
+    }
+
+    if (events.length === 0) {
+      const jailed = game.players.find((player) => {
+        const before = previous.players.find((entry) => entry.id === player.id)
+        return before && !before.inJail && player.inJail && !player.bankrupt
+      })
+      if (jailed) {
+        events.push({
+          kind: 'jail',
+          title: '入狱',
+          subtitle: `${jailed.name} 被送入监狱`,
+          detail: '行动暂停 · 等待出狱',
+          accent: '#FF5C7A',
+          playerColor: jailed.color,
+        })
+      }
+    }
+
+    if (events.length === 0) {
+      const released = game.players.find((player) => {
+        const before = previous.players.find((entry) => entry.id === player.id)
+        return before && before.inJail && !player.inJail && !player.bankrupt
+      })
+      if (released) {
+        events.push({
+          kind: 'release',
+          title: '出狱',
+          subtitle: `${released.name} 重返棋盘`,
+          detail: '行动恢复',
+          accent: '#B6F34A',
+          playerColor: released.color,
+        })
+      }
+    }
+
+    if (onlineActive && events.length === 0) {
+      const builtTile = BOARD.find(
+        (tile) =>
+          (game.houses[tile.id] ?? 0) > (previous.houses[tile.id] ?? 0),
+      )
+      if (builtTile) {
+        const ownerId = game.ownership[builtTile.id]
+        const owner = ownerId !== null ? game.players[ownerId] : null
+        const info = builtTile.group ? GROUP_INFO[builtTile.group] : null
+        if (owner) {
+          const level = game.houses[builtTile.id] ?? 0
+          events.push({
+            kind: 'build',
+            title: builtTile.name,
+            subtitle: `${owner.name} · ${
+              level === HOTEL_LEVEL ? '旅馆建造完成' : `${level} 栋房屋建成`
+            }`,
+            detail: `${info?.name ?? ''} · 建筑已接入城市电网`,
+            accent: info?.color ?? owner.color,
+            playerColor: owner.color,
+          })
+        }
+      } else {
+        const changedTile = BOARD.find(
+          (tile) => previous.ownership[tile.id] !== game.ownership[tile.id],
+        )
+        if (changedTile) {
+          const ownerId = game.ownership[changedTile.id]
+          const owner = ownerId !== null ? game.players[ownerId] : null
+          const pending = previous.pending
+          const newLog = game.log.slice(-4).join(' ')
+          const isAuction = pending?.type === 'auction'
+          const isBuy = pending?.type === 'buy'
+          const isForced = newLog.includes('强制收购')
+          const isTrade = newLog.includes('交易')
+
+          if (owner && (isAuction || isBuy || (isForced && !isTrade))) {
+            const info = changedTile.group ? GROUP_INFO[changedTile.group] : null
+            events.push({
+              kind: isAuction ? 'auction' : 'buy',
+              title: changedTile.name,
+              subtitle: isAuction
+                ? `${owner.name} 竞拍得到`
+                : isForced
+                  ? `${owner.name} 强制收购`
+                  : `${owner.name} 买下了`,
+              detail: `${info?.name ?? ''} · 地产已交割`,
+              accent: info?.color ?? owner.color,
+              playerColor: owner.color,
+            })
+          }
+        }
+      }
+    }
+
+    const ownershipOrBuildChanged = BOARD.some(
+      (tile) =>
+        previous.ownership[tile.id] !== game.ownership[tile.id] ||
+        (previous.houses[tile.id] ?? 0) !== (game.houses[tile.id] ?? 0),
+    )
+
+    if (events.length === 0 && !skipCash && !ownershipOrBuildChanged) {
+      let loser: (typeof game.players)[number] | null = null
+      let loss = 0
+      for (const player of game.players) {
+        const before = previous.players.find((entry) => entry.id === player.id)
+        if (!before) continue
+        const delta = player.cash - before.cash
+        if (delta < loss) {
+          loss = delta
+          loser = player
+        }
+      }
+      if (loser && loss < 0) {
+        events.push({
+          kind: 'cash',
+          title: '现金支出',
+          subtitle: `${loser.name} -${money(Math.abs(loss))}`,
+          detail: '资金已从账户扣除',
+          accent: '#FF5C7A',
+          playerColor: loser.color,
+        })
+      }
+    }
+
+    if (events.length > 0) {
+      const moved = game.players.some((player) => {
+        const before = previous.players.find((entry) => entry.id === player.id)
+        return (
+          !player.bankrupt &&
+          before !== undefined &&
+          before.pos !== player.pos
+        )
+      })
+      if (moved) {
+        pendingCelebration.current = events[0]
+      } else {
+        celebrate(events[0])
+      }
+    }
+  }, [game])
+
+  useEffect(() => {
+    if (animating) return
+    const pending = pendingCelebration.current
+    if (!pending) return
+    pendingCelebration.current = null
+    celebrate(pending)
+  }, [animating])
+
+  const dispatch = (action: Action) => {
+    if (action.type === 'ROLL') playDice()
+    if (action.type === 'BUY') playPurchase()
+    if (action.type === 'RESOLVE_CARD') playCardConfirm()
+    if (action.type === 'BUILD') playBuild()
+    if (action.type === 'BID') playBid()
+    if (action.type === 'AUCTION_PASS') playAuctionPass()
+    if (action.type === 'TRADE') playTrade()
+    if (action.type === 'FORCE_BUY') playAcquire()
+    if (action.type === 'START_COOPERATION') playCoalition()
+    if (action.type === 'REJECT_COOPERATION') playAuctionPass()
+    if (action.type === 'END_COOPERATION') playCoalitionEnd()
+    if (
+      action.type === 'SELL_HOUSE' ||
+      action.type === 'MORTGAGE' ||
+      action.type === 'UNMORTGAGE'
+    ) {
+      playCash()
+    }
+
+    if (onlineActive) {
+      if (action.type === 'BUILD') setManaging(false)
+      if (action.type === 'FORCE_BUY') setAcquiring(false)
+      online.sendAction(action)
+      return
+    }
+
+    skipCashLoss.current =
+      action.type === 'BUY' ||
+      action.type === 'BUILD' ||
+      action.type === 'FORCE_BUY' ||
+      action.type === 'BID' ||
+      action.type === 'AUCTION_PASS'
+
+    if (action.type === 'BUY' && game?.pending?.type === 'buy') {
+      const tile = BOARD[game.pending.tileId]
+      const actor = game.players[game.current]
+      const info = tile.group ? GROUP_INFO[tile.group] : null
+      celebrate({
+        kind: 'buy',
+        title: tile.name,
+        subtitle: `${actor.name} 买下了`,
+        detail: `${info?.name ?? ''} · ${money(tile.price ?? 0)}`,
+        accent: info?.color ?? actor.color,
+        playerColor: actor.color,
+      })
+    }
+
+    if (action.type === 'BUILD' && game) {
+      const tile = BOARD[action.tileId]
+      const actor = game.players[game.current]
+      const ownerId = game.ownership[action.tileId]
+      const owner = ownerId !== null ? game.players[ownerId] : null
+      const partnerBuild = owner !== null && owner.id !== actor.id
+      const info = tile.group ? GROUP_INFO[tile.group] : null
+      const newLevel = (game.houses[action.tileId] ?? 0) + 1
+      const levelText =
+        newLevel === HOTEL_LEVEL ? '建起了旅馆' : `建起第 ${newLevel} 栋房屋`
+      celebrate({
+        kind: 'build',
+        title: tile.name,
+        subtitle: partnerBuild
+          ? `${actor.name} 为 ${owner.name} 代建`
+          : `${actor.name} · ${levelText}`,
+        detail: `${info?.name ?? ''} · 支付 ${money(buildCost(tile, partnerBuild))}${
+          partnerBuild ? ' · 联合代建 85%' : ''
+        }`,
+        accent: info?.color ?? actor.color,
+        playerColor: actor.color,
+      })
+      setManaging(false)
+    }
+
+    if (action.type === 'FORCE_BUY' && game) {
+      const tile = BOARD[action.tileId]
+      const buyer = game.players[game.current]
+      const ownerId = game.ownership[action.tileId]
+      const owner = ownerId !== null ? game.players[ownerId] : null
+      const info = tile.group ? GROUP_INFO[tile.group] : null
+      const multiplier = forcedBuyMultiplier(buyer.forcedBuysUsed)
+      const price = forcedBuyPrice(tile, buyer.forcedBuysUsed)
+      const compensation = Math.floor(
+        (price * FORCED_BUY_COMPENSATION_PERCENT) / 100,
+      )
+      celebrate({
+        kind: 'buy',
+        title: tile.name,
+        subtitle: `${buyer.name} 强制收购${owner ? ` · ${owner.name}` : ''}`,
+        detail: `${multiplier} 倍地价 · 支付 ${money(price)} · 对方补偿 ${money(compensation)}`,
+        accent: info?.color ?? buyer.color,
+        playerColor: buyer.color,
+      })
+      setAcquiring(false)
+    }
+
+    setGame((prev) => (prev ? reduce(prev, action) : prev))
+  }
+
+  const notify = (input: ToastInput) => {
+    toastId.current += 1
+    setToast({ ...input, id: toastId.current })
+  }
+
+  const reset = () => {
+    setGame(null)
+    setAnimating(false)
+    setManaging(false)
+    setTrading(false)
+    setAcquiring(false)
+    setCooperationDialog(null)
+    setRulesOpen(false)
+    setToast(null)
+    setCelebration(null)
+    pendingCelebration.current = null
+  }
+
+  const restart = () => {
+    if (window.confirm('重新开始？当前这局进度会丢失。')) {
+      reset()
+    }
+  }
+
+  const leaveOnline = () => {
+    if (
+      onlineInfo?.isHost &&
+      game &&
+      game.phase !== 'gameover' &&
+      !window.confirm('你是房主，退出后当前房间会结束。确定退出？')
+    ) {
+      return
+    }
+    online.leaveRoom()
+    setEntryMode('online')
+    setAnimating(false)
+    setManaging(false)
+    setTrading(false)
+    setAcquiring(false)
+    setCooperationDialog(null)
+    setToast(null)
+    setCelebration(null)
+    pendingCelebration.current = null
+  }
+
+  if (!game) {
+    if (entryMode === 'online') {
+      return (
+        <>
+          <OnlineLobby
+            online={online}
+            onBack={() => {
+              online.leaveRoom()
+              setEntryMode('local')
+            }}
+          />
+          <button
+            className="rules-launch"
+            onClick={() => setRulesOpen(true)}
+            aria-label="打开游戏规则"
+          >
+            <span className="rules-launch-mark">?</span>
+            规则
+          </button>
+          {rulesOpen && <RulesPanel onClose={() => setRulesOpen(false)} />}
+        </>
+      )
+    }
+
+    return (
+      <>
+        <Setup
+          onStart={(names, colors) => {
+            setToast(null)
+            setAnimating(false)
+            setEntryMode('local')
+            setGame(createGame(names, colors))
+          }}
+          onOpenOnline={() => setEntryMode('online')}
+        />
+        <button
+          className="rules-launch"
+          onClick={() => setRulesOpen(true)}
+          aria-label="打开游戏规则"
+        >
+          <span className="rules-launch-mark">?</span>
+          规则
+        </button>
+        {rulesOpen && <RulesPanel onClose={() => setRulesOpen(false)} />}
+      </>
+    )
+  }
+
+  return (
+    <>
+      <div className="app">
+        <Board state={game} onMovingChange={setAnimating}>
+          <CenterPanel
+            state={game}
+            dispatch={dispatch}
+            animating={animating}
+            onNotify={notify}
+            onOpenManage={() => setManaging(true)}
+            onOpenTrade={() => setTrading(true)}
+            onOpenAcquire={() => setAcquiring(true)}
+            online={onlineActive}
+            localPlayerId={online.localPlayerId}
+          />
+          {celebration && <CenterCelebration key={celebration.id} data={celebration} />}
+        </Board>
+
+        <SidePanel
+          state={game}
+          onRestart={restart}
+          muted={muted}
+          onToggleMute={() => setMuted((value) => !value)}
+          onOpenRules={() => setRulesOpen(true)}
+          onProposeCooperation={() => {
+            if (onlineActive) {
+              online.proposeCooperation()
+            } else {
+              setCooperationDialog('propose')
+            }
+          }}
+          onRequestEndCooperation={() => setCooperationDialog('end')}
+          online={onlineInfo}
+          onLeaveRoom={leaveOnline}
+        />
+
+        {game.phase === 'gameover' && (
+          <GameOver
+            state={game}
+            onRestart={onlineActive ? leaveOnline : reset}
+          />
+        )}
+
+        {managing && game.phase === 'roll' && (
+          <PropertyManager
+            state={game}
+            player={game.players[game.current]}
+            dispatch={dispatch}
+            onNotify={notify}
+            onClose={() => setManaging(false)}
+          />
+        )}
+
+        {trading && game.phase === 'roll' && (
+          <TradePanel
+            state={game}
+            player={game.players[game.current]}
+            dispatch={dispatch}
+            onNotify={notify}
+            onClose={() => setTrading(false)}
+            online={onlineActive}
+            onPropose={(proposal) => online.proposeTrade(proposal)}
+          />
+        )}
+
+        {acquiring && game.phase === 'roll' && (
+          <AcquirePanel
+            state={game}
+            player={game.players[game.current]}
+            dispatch={dispatch}
+            onNotify={notify}
+            onClose={() => setAcquiring(false)}
+          />
+        )}
+
+        {game.pending?.type === 'auction' && (
+          <AuctionPanel
+            state={game}
+            pending={game.pending}
+            dispatch={dispatch}
+            onNotify={notify}
+            onCelebrate={celebrate}
+            online={onlineActive}
+            localPlayerId={online.localPlayerId}
+          />
+        )}
+
+        {cooperationDialog &&
+          game.phase !== 'gameover' &&
+          (cooperationDialog === 'end' || !onlineActive) && (
+            <CooperationPanel
+              state={game}
+              mode={cooperationDialog}
+              dispatch={dispatch}
+              onNotify={notify}
+              onClose={() => setCooperationDialog(null)}
+            />
+          )}
+
+        {onlineActive && online.incomingCooperation && (
+          <CooperationPrompt
+            state={game}
+            offer={online.incomingCooperation}
+            onAccept={() => online.respondCooperation(true)}
+            onDecline={() => online.respondCooperation(false)}
+          />
+        )}
+
+        {onlineActive && online.incomingTrade && (
+          <TradePrompt
+            state={game}
+            offer={online.incomingTrade}
+            onAccept={() => online.respondTrade(true)}
+            onDecline={() => online.respondTrade(false)}
+          />
+        )}
+      </div>
+
+      {toast && <Toast key={toast.id} toast={toast} />}
+      {rulesOpen && <RulesPanel onClose={() => setRulesOpen(false)} />}
+    </>
+  )
+}

@@ -1,0 +1,317 @@
+import { useEffect, useRef, useState } from 'react'
+import { BOARD, GROUP_INFO } from '../game/board'
+import type { GameState, Player } from '../game/types'
+
+interface Props {
+  state: GameState
+  onRestart: () => void
+  muted: boolean
+  onToggleMute: () => void
+  onOpenRules: () => void
+  onProposeCooperation: () => void
+  onRequestEndCooperation: () => void
+  online?: {
+    roomCode: string
+    localPlayerId: number
+    isHost: boolean
+  } | null
+  onLeaveRoom?: () => void
+}
+
+const money = (value: number) => `$${value.toLocaleString('en-US')}`
+
+function propertiesOf(state: GameState, playerId: number) {
+  return BOARD.filter(
+    (tile) => tile.type === 'property' && state.ownership[tile.id] === playerId,
+  )
+}
+
+function wealthOrder(state: GameState): Player[] {
+  const positions = new Map(
+    state.wealthRanking.map((entry, index) => [entry.playerId, index]),
+  )
+
+  return [...state.players].sort((a, b) => {
+    if (a.bankrupt !== b.bankrupt) return a.bankrupt ? 1 : -1
+    return (
+      (positions.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
+        (positions.get(b.id) ?? Number.MAX_SAFE_INTEGER) ||
+      a.id - b.id
+    )
+  })
+}
+
+function WealthRow({
+  player,
+  active,
+  state,
+  rank,
+  leader,
+  coalitionMember,
+  isYou,
+}: {
+  player: Player
+  active: boolean
+  state: GameState
+  rank: number | null
+  leader: boolean
+  coalitionMember: boolean
+  isYou: boolean
+}) {
+  const owned = propertiesOf(state, player.id)
+  const prevCash = useRef(player.cash)
+  const [delta, setDelta] = useState<{ value: number; id: number } | null>(null)
+
+  useEffect(() => {
+    const diff = player.cash - prevCash.current
+    if (diff !== 0) {
+      setDelta({ value: diff, id: Date.now() + Math.random() })
+    }
+    prevCash.current = player.cash
+  }, [player.cash])
+
+  useEffect(() => {
+    if (!delta) return
+    const timer = window.setTimeout(() => setDelta(null), 1500)
+    return () => window.clearTimeout(timer)
+  }, [delta])
+
+  return (
+    <div
+      className={`player-row wealth-row ${active ? 'is-active' : ''} ${
+        player.bankrupt ? 'is-out' : ''
+      } ${coalitionMember ? 'is-coalition' : ''}`}
+      style={
+        active
+          ? {
+              borderColor: `${player.color}88`,
+              boxShadow: `0 0 26px ${player.color}1f, inset 0 0 0 1px ${player.color}2e`,
+            }
+          : coalitionMember
+            ? {
+                borderColor: `${player.color}55`,
+                background: `linear-gradient(90deg, ${player.color}12, transparent 72%)`,
+              }
+            : undefined
+      }
+    >
+      <span
+        className={`wealth-rank ${leader ? 'is-top' : ''}`}
+        title={player.bankrupt ? '已出局' : '上一轮结算排名'}
+      >
+        {player.bankrupt ? 'OUT' : String(rank ?? 0).padStart(2, '0')}
+      </span>
+
+      <span
+        className="avatar"
+        style={{ background: player.color, boxShadow: `0 0 14px ${player.color}55` }}
+      >
+        {player.name.slice(0, 1)}
+      </span>
+
+      <div className="player-main">
+        <div className="player-top">
+          <span className="player-name">{player.name}</span>
+          <span className="player-index">P{player.id + 1}</span>
+          {isYou && <span className="you-tag">你</span>}
+          {leader && !player.bankrupt && <span className="leader-tag">领跑</span>}
+          {active && <span className="acting-tag">行动中</span>}
+          {coalitionMember && <span className="coop-tag">联合</span>}
+          {player.inJail && <span className="jail-tag">狱</span>}
+          {player.jailCards > 0 && <span className="card-tag">出狱卡 ×{player.jailCards}</span>}
+        </div>
+        <div className="player-cash-row">
+          <span className="player-cash">{money(player.cash)}</span>
+          {delta && (
+            <span
+              key={delta.id}
+              className={`cash-delta ${delta.value > 0 ? 'is-up' : 'is-down'}`}
+              aria-hidden
+            >
+              {delta.value > 0 ? '+' : '-'}
+              {money(Math.abs(delta.value))}
+            </span>
+          )}
+        </div>
+        <div className="player-meta">
+          {player.bankrupt
+            ? '已出局'
+            : `${owned.length} 处地产 · 位于 ${BOARD[player.pos].name}`}
+        </div>
+        <div className="prop-strip">
+          {owned.map((tile) => {
+            const color = tile.group ? GROUP_INFO[tile.group].color : '#8792ad'
+            return (
+              <span
+                key={tile.id}
+                className="prop-chip"
+                style={{ background: color, boxShadow: `0 0 8px ${color}66` }}
+                title={tile.name}
+              />
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function SidePanel({
+  state,
+  onRestart,
+  muted,
+  onToggleMute,
+  onOpenRules,
+  onProposeCooperation,
+  onRequestEndCooperation,
+  online = null,
+  onLeaveRoom,
+}: Props) {
+  const logs = state.log.slice(-8).reverse()
+  const ranked = wealthOrder(state)
+  const rankOf = new Map(
+    ranked
+      .filter((player) => !player.bankrupt)
+      .map((player, index) => [player.id, index + 1]),
+  )
+  const hasClearLeader =
+    state.wealthRanking.length > 1 &&
+    state.wealthRanking[0].total > state.wealthRanking[1].total
+  const current = state.players[state.current]
+  const cooperation = state.cooperation
+  const invite = state.cooperationInvite
+  const coalitionIds = new Set(cooperation?.memberIds ?? [])
+  const currentIsMember = Boolean(
+    cooperation && current && !current.bankrupt && coalitionIds.has(current.id),
+  )
+  const canEndCooperation =
+    currentIsMember && (!online || online.localPlayerId === current?.id)
+  const inviteInitiator = invite ? state.players[invite.initiatorId] : null
+  const invitePartner = invite ? state.players[invite.partnerId] : null
+  const inviteLeader = invite ? state.players[invite.leaderId] : null
+  const members = cooperation
+    ? cooperation.memberIds.map((id) => state.players[id]).filter(Boolean)
+    : []
+  const canProposeInvite =
+    !online ||
+    (invite !== null && online.localPlayerId === invite.initiatorId)
+  const showCoopInvite = Boolean(invite && !cooperation && canProposeInvite)
+
+  return (
+    <aside className="side">
+      <div className="side-head">
+        <div>
+          <span className="side-kicker">{online ? 'ONLINE · WEALTH RANK' : 'WEALTH RANK'}</span>
+          <h2>财富榜</h2>
+          <span className="round-line">
+            ROUND {String(state.round).padStart(2, '0')} / {state.maxRounds}
+            {online ? ` · ROOM ${online.roomCode}` : ''}
+          </span>
+          <span className="wealth-hint">现金公开 · 地产估值隐藏</span>
+        </div>
+        <div className="side-actions">
+          <button className="link-btn" onClick={onToggleMute} aria-pressed={!muted}>
+            {muted ? '音效：关' : '音效：开'}
+          </button>
+          {online ? (
+            <button className="link-btn" onClick={onLeaveRoom}>
+              退出房间
+            </button>
+          ) : (
+            <button className="link-btn" onClick={onRestart}>
+              重新开始
+            </button>
+          )}
+          <button className="rule-link" onClick={onOpenRules}>
+            规则
+          </button>
+        </div>
+      </div>
+
+      {cooperation && members.length === 2 ? (
+        <div className="coop-active">
+          <div className="coop-active-head">
+            <span className="coop-live">COALITION ACTIVE</span>
+            <span className="coop-round">R{cooperation.startedRound} 成立</span>
+          </div>
+          <div className="coop-pair">
+            {members.map((member, index) => (
+              <span className="coop-member" key={member.id}>
+                {index > 0 && <i className="coop-link">+</i>}
+                <span
+                  className="coop-avatar"
+                  style={{ background: member.color, boxShadow: `0 0 12px ${member.color}66` }}
+                >
+                  {member.name.slice(0, 1)}
+                </span>
+                <strong>{member.name}</strong>
+              </span>
+            ))}
+          </div>
+          <p className="coop-benefits-line">
+            互相免租 · 联合开发 · 代建 85% · 对外收租 120%
+          </p>
+          {canEndCooperation && state.phase !== 'gameover' && (
+            <button className="btn ghost sm coop-end-btn" onClick={onRequestEndCooperation}>
+              放弃合作
+            </button>
+          )}
+        </div>
+      ) : showCoopInvite ? (
+        <div className="coop-alert">
+          <span className="coop-live">WEALTH GAP DETECTED</span>
+          <strong>首富资产超过第二名的 1.5 倍</strong>
+          <p>
+            {inviteInitiator?.name} 可向 {invitePartner?.name} 发起联合阵线
+            {inviteLeader ? `，共同对抗 ${inviteLeader.name}` : ''}。
+          </p>
+          <button
+            className="btn primary sm"
+            disabled={state.phase !== 'roll'}
+            title={
+              state.phase !== 'roll'
+                ? '等下一位玩家进入掷骰阶段后可发起'
+                : '向倒数第二名发起联合阵线'
+            }
+            onClick={onProposeCooperation}
+          >
+            发起合作
+          </button>
+        </div>
+      ) : null}
+
+      <div className="players" aria-label="财富榜排名">
+        {ranked.map((player) => {
+          const active = player.id === current?.id && state.phase !== 'gameover'
+          const activeRank = player.bankrupt ? null : (rankOf.get(player.id) ?? null)
+          return (
+            <WealthRow
+              key={player.id}
+              player={player}
+              active={active}
+              state={state}
+              rank={activeRank}
+              leader={activeRank === 1 && hasClearLeader}
+              coalitionMember={coalitionIds.has(player.id)}
+              isYou={online?.localPlayerId === player.id}
+            />
+          )
+        })}
+      </div>
+
+      <div className="log-panel">
+        <div className="log-head">
+          <span className="side-kicker">EVENT LOG</span>
+          <span className="log-count">{logs.length} EVENTS</span>
+        </div>
+        <div className="log-list">
+          {logs.map((line, index) => (
+            <p className="log-line" key={`${state.log.length}-${index}`}>
+              {line}
+            </p>
+          ))}
+        </div>
+      </div>
+    </aside>
+  )
+}

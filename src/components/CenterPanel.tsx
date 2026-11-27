@@ -1,0 +1,418 @@
+import { useEffect, useState } from 'react'
+import { BOARD, FORCED_BUY_LIMIT, GROUP_INFO, GROUP_TILES, JAIL_FINE } from '../game/board'
+import type { Action, GameState } from '../game/types'
+import { Dice } from './Dice'
+import { playCardDraw } from '../sound'
+import type { ToastInput } from './Toast'
+
+interface Props {
+  state: GameState
+  dispatch: (action: Action) => void
+  animating: boolean
+  onNotify: (toast: ToastInput) => void
+  onOpenManage: () => void
+  onOpenTrade: () => void
+  onOpenAcquire: () => void
+  online?: boolean
+  localPlayerId?: number | null
+}
+
+const money = (value: number) => `$${value.toLocaleString('en-US')}`
+
+export function CenterPanel({
+  state,
+  dispatch,
+  animating,
+  onNotify,
+  onOpenManage,
+  onOpenTrade,
+  onOpenAcquire,
+  online = false,
+  localPlayerId = null,
+}: Props) {
+  const player = state.players[state.current]
+  const canControl = !online || localPlayerId === player.id
+  const ownedCount = BOARD.filter(
+    (tile) => tile.type === 'property' && state.ownership[tile.id] === player.id,
+  ).length
+  const canManage = ownedCount > 0 || Boolean(state.cooperation)
+  const canTrade = state.players.filter((p) => !p.bankrupt).length > 1
+  const canAcquire =
+    player.forcedBuysUsed < FORCED_BUY_LIMIT &&
+    state.players.some(
+      (candidate) =>
+        candidate.id !== player.id &&
+        !candidate.bankrupt &&
+        BOARD.some(
+          (tile) => tile.type === 'property' && state.ownership[tile.id] === candidate.id,
+        ),
+    )
+  const [locked, setLocked] = useState(false)
+
+  useEffect(() => {
+    if (state.rollSeq === 0) return
+    setLocked(true)
+    const timer = window.setTimeout(() => setLocked(false), 900)
+    return () => window.clearTimeout(timer)
+  }, [state.rollSeq])
+
+  const pending = state.pending
+  const buyTile = pending?.type === 'buy' ? BOARD[pending.tileId] : null
+  const group = buyTile?.group ? GROUP_INFO[buyTile.group] : null
+  const groupTiles = buyTile?.group ? GROUP_TILES[buyTile.group] : []
+  const ownedInGroup = buyTile?.group
+    ? groupTiles.filter((id) => state.ownership[id] === player.id).length
+    : 0
+  const completesGroup =
+    buyTile?.group != null ? ownedInGroup + 1 === groupTiles.length : false
+  const disabled = locked || animating
+  const cardDrawId = pending?.type === 'card' ? pending.cardId : null
+
+  useEffect(() => {
+    if (cardDrawId && !animating) playCardDraw()
+  }, [cardDrawId, animating])
+
+  const handleBuy = () => {
+    if (!buyTile) return
+    onNotify({
+      kicker: `PURCHASE CONFIRMED · P${player.id + 1}`,
+      title: `已买下 ${buyTile.name}`,
+      detail: `${group?.name ?? ''} · 支付 ${money(buyTile.price ?? 0)} · 基础租金 ${money(buyTile.rent ?? 0)}`,
+      color: player.color,
+    })
+    dispatch({ type: 'BUY' })
+  }
+
+  const handleTurnResult = () => {
+    dispatch({ type: 'END_TURN' })
+  }
+
+  const handleCardConfirm = () => {
+    if (pending?.type !== 'card') return
+    const isChance = pending.kind === 'chance'
+    onNotify({
+      kicker: `P${player.id + 1} · ${isChance ? 'CHANCE RESOLVED' : 'FORTUNE RESOLVED'}`,
+      title: isChance ? '机会卡' : '命运卡',
+      detail: `「${pending.text}」`,
+      color: isChance ? '#ff2e9a' : '#22d3ee',
+    })
+    dispatch({ type: 'RESOLVE_CARD' })
+  }
+
+  return (
+    <div className="center-inner">
+      <div className="planet-system" aria-hidden>
+        <div className="planet-glow" />
+
+        <span className="orbit-trail trail-a" />
+        <span className="orbit-trail trail-b" />
+        <span className="orbit-trail trail-c" />
+        <span className="orbit-trail trail-d" />
+
+        <div className="orbit-plane orbit-back">
+          <div className="orbit-ring ring-back" />
+        </div>
+
+        <svg className="center-globe" viewBox="0 0 400 400">
+          <defs>
+            <radialGradient id="globe-fill" cx="34%" cy="28%" r="78%">
+              <stop offset="0%" stopColor="#1f7b99" stopOpacity="0.55" />
+              <stop offset="42%" stopColor="#33297d" stopOpacity="0.5" />
+              <stop offset="78%" stopColor="#140f2e" stopOpacity="0.62" />
+              <stop offset="100%" stopColor="#070a12" stopOpacity="0.35" />
+            </radialGradient>
+            <radialGradient id="globe-shine" cx="30%" cy="24%" r="48%">
+              <stop offset="0%" stopColor="#bff8ff" stopOpacity="0.3" />
+              <stop offset="100%" stopColor="#bff8ff" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="globe-wash" cx="76%" cy="80%" r="64%">
+              <stop offset="0%" stopColor="#ff2e9a" stopOpacity="0.34" />
+              <stop offset="55%" stopColor="#8b5cf6" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="globe-rim" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#22d3ee" />
+              <stop offset="55%" stopColor="#8b5cf6" />
+              <stop offset="100%" stopColor="#ff2e9a" />
+            </linearGradient>
+          </defs>
+
+          <circle className="globe-fill" cx="200" cy="200" r="142" />
+          <circle cx="200" cy="200" r="142" fill="url(#globe-shine)" />
+          <circle cx="200" cy="200" r="142" fill="url(#globe-wash)" />
+
+          <g className="globe-grid">
+            <circle cx="200" cy="200" r="160" />
+            <circle cx="200" cy="200" r="142" />
+            <ellipse cx="200" cy="200" rx="142" ry="62" />
+            <ellipse cx="200" cy="200" rx="142" ry="106" />
+            <ellipse cx="200" cy="200" rx="62" ry="142" />
+            <ellipse cx="200" cy="200" rx="106" ry="142" />
+            <line x1="200" y1="40" x2="200" y2="360" />
+            <line x1="40" y1="200" x2="360" y2="200" />
+          </g>
+
+          <circle className="globe-atmo" cx="200" cy="200" r="142" />
+          <circle className="globe-rim" cx="200" cy="200" r="142" />
+
+          <g className="globe-dots">
+            <circle className="globe-dot dot-a" cx="132" cy="150" r="4" />
+            <circle className="globe-dot dot-b" cx="262" cy="118" r="3.5" />
+            <circle className="globe-dot dot-c" cx="286" cy="248" r="3" />
+            <circle className="globe-dot dot-d" cx="160" cy="285" r="3" />
+            <circle className="globe-dot dot-e" cx="210" cy="220" r="2.5" />
+            <circle className="globe-dot dot-f" cx="115" cy="225" r="2.5" />
+            <circle className="globe-dot dot-g" cx="230" cy="300" r="2" />
+          </g>
+        </svg>
+
+        <div className="orbit-plane orbit-front">
+          <div className="orbit-ring ring-front" />
+        </div>
+
+        <span className="planet-moon moon-1" />
+        <span className="planet-moon moon-2" />
+        <span className="planet-moon moon-3" />
+        <span className="planet-moon moon-4" />
+        <span className="planet-moon moon-5 moon-ringed" />
+        <span className="planet-moon moon-6" />
+        <span className="planet-moon moon-7" />
+        <span className="planet-moon moon-8 moon-ringed" />
+      </div>
+
+      <div className="brand">
+        <span className="brand-small">WORLD TOUR // MONOPOLY</span>
+        <span className="brand-title">环游世界</span>
+        <span className="brand-sub">大富翁</span>
+      </div>
+
+      <div className="turn-line">
+        <span className="turn-round">R{String(state.round).padStart(2, '0')}</span>
+        <span
+          className="turn-dot"
+          style={{ background: player.color, boxShadow: `0 0 12px ${player.color}` }}
+        />
+        <span>
+          轮到 <strong>{player.name}</strong>
+        </span>
+        {player.inJail && <span className="jail-tag">监狱中</span>}
+        <span className="turn-cash">{money(player.cash)}</span>
+      </div>
+
+      <Dice dice={state.dice} seq={state.rollSeq} />
+
+      {state.phase === 'roll' && !canControl && (
+        <div className="online-waiting">
+          <span className="side-kicker">WAITING FOR PLAYER</span>
+          <strong>{player.name}</strong>
+          <p>等待对方操作，请不要关闭页面。</p>
+        </div>
+      )}
+
+      {state.phase === 'roll' && !player.inJail && canControl && (
+        <div className="roll-zone">
+          <button
+            className="btn primary roll-btn"
+            disabled={disabled}
+            onClick={() => dispatch({ type: 'ROLL' })}
+          >
+            掷骰子
+          </button>
+          {state.extraRoll && <span className="doubles-hint">双数加成 · 本回合可再掷一次</span>}
+          {(canManage || canTrade) && (
+            <div className="roll-tools">
+              {canManage && (
+                <button
+                  className="btn ghost sm"
+                  disabled={animating}
+                  onClick={onOpenManage}
+                >
+                  资产管理
+                </button>
+              )}
+              {canTrade && (
+                <button
+                  className="btn ghost sm"
+                  disabled={animating}
+                  onClick={onOpenTrade}
+                >
+                  交易
+                </button>
+              )}
+              {canAcquire && (
+                <button
+                  className="btn ghost sm"
+                  disabled={animating}
+                  onClick={onOpenAcquire}
+                >
+                  强制收购
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {state.phase === 'roll' && player.inJail && canControl && (
+        <div className="action-stack">
+          <button
+            className="btn primary"
+            disabled={disabled}
+            onClick={() => dispatch({ type: 'ROLL' })}
+          >
+            掷骰子（掷出双数出狱）
+          </button>
+          <div className="inline-actions">
+            <button
+              className="btn ghost sm"
+              disabled={disabled || player.cash < JAIL_FINE}
+              onClick={() => dispatch({ type: 'PAY_BAIL' })}
+            >
+              付 {money(JAIL_FINE)} 保释金
+            </button>
+            {player.jailCards > 0 && (
+              <button
+                className="btn ghost sm"
+                disabled={disabled}
+                onClick={() => dispatch({ type: 'USE_JAIL_CARD' })}
+              >
+                使用出狱卡（{player.jailCards}）
+              </button>
+            )}
+          </div>
+          {(canManage || canTrade) && (
+            <div className="roll-tools">
+              {canManage && (
+                <button className="btn ghost sm" disabled={animating} onClick={onOpenManage}>
+                  资产管理
+                </button>
+              )}
+              {canTrade && (
+                <button className="btn ghost sm" disabled={animating} onClick={onOpenTrade}>
+                  交易
+                </button>
+              )}
+              {canAcquire && (
+                <button className="btn ghost sm" disabled={animating} onClick={onOpenAcquire}>
+                  强制收购
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {!animating && pending?.type === 'buy' && buyTile && group && (
+        <div className="event-card buy-card" style={{ borderTopColor: group.color }}>
+          <div className="event-kicker">FOR SALE · {group.en}</div>
+          <div className="event-title-row">
+            <span className="event-title">{buyTile.name}</span>
+            <span className="event-en">{buyTile.en}</span>
+          </div>
+          <div className="event-stats">
+            <span>
+              售价 <b>{money(buyTile.price ?? 0)}</b>
+            </span>
+            <span>
+              基础租金 <b>{money(buyTile.rent ?? 0)}</b>
+            </span>
+          </div>
+          <div className="event-progress">
+            {group.name}城市 {ownedInGroup}/{groupTiles.length}
+            {completesGroup ? ' · 买下即集齐，租金翻倍' : ''}
+          </div>
+          {pending.note && <p className="event-note">{pending.note}</p>}
+          {canControl ? (
+            <div className="event-actions">
+              <button
+                className="btn primary"
+                disabled={disabled || player.cash < (buyTile.price ?? 0)}
+                onClick={handleBuy}
+              >
+                购买
+              </button>
+              <button
+                className="btn ghost"
+                disabled={disabled}
+                onClick={() => dispatch({ type: 'SKIP' })}
+              >
+                放弃拍卖
+              </button>
+            </div>
+          ) : (
+            <p className="online-card-wait">等待 {player.name} 决定购买或拍卖</p>
+          )}
+        </div>
+      )}
+
+      {!animating && pending?.type === 'ack' && (
+        <div className="event-card ack-card">
+          <div className="event-kicker">TURN RESULT</div>
+          <p className="event-text">{pending.text}</p>
+          {canControl ? (
+            <div className="event-actions">
+              <button
+                className="btn primary"
+                disabled={disabled}
+                onClick={handleTurnResult}
+              >
+                继续
+              </button>
+            </div>
+          ) : (
+            <p className="online-card-wait">等待 {player.name} 继续</p>
+          )}
+        </div>
+      )}
+
+      {!animating && pending?.type === 'card' && (
+        <div
+          className={`event-card card-draw ${pending.kind === 'chance' ? 'is-chance' : 'is-fortune'}`}
+          style={{ borderTopColor: pending.kind === 'chance' ? '#ff2e9a' : '#22d3ee' }}
+        >
+          <div className="event-kicker">
+            {pending.kind === 'chance' ? 'CHANCE CARD' : 'FORTUNE CARD'}
+          </div>
+          <div className="event-title-row">
+            <span className="event-title">
+              {pending.kind === 'chance' ? '机会卡' : '命运卡'}
+            </span>
+            <span className="event-en">
+              {pending.kind === 'chance' ? 'CHANCE' : 'FORTUNE'}
+            </span>
+          </div>
+          <p className="card-draw-text">「{pending.text}」</p>
+          {pending.note && <p className="event-note">{pending.note}</p>}
+          {canControl ? (
+            <div className="event-actions">
+              <button
+                className="btn primary"
+                disabled={locked || animating}
+                onClick={handleCardConfirm}
+              >
+                确定
+              </button>
+            </div>
+          ) : (
+            <p className="online-card-wait">等待 {player.name} 确认卡牌</p>
+          )}
+        </div>
+      )}
+
+      <div className="center-hud">
+        <span>
+          <i className="hud-dot hud-cyan" />
+          同国集齐 ×2
+        </span>
+        <span>
+          <i className="hud-dot hud-magenta" />
+          {state.maxRounds} 轮结算
+        </span>
+        <span>
+          <i className="hud-dot hud-lime" />
+          起点 +$200
+        </span>
+      </div>
+    </div>
+  )
+}

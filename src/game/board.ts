@@ -1,0 +1,140 @@
+import type { GroupId, TileDef } from './types'
+
+export const START_CASH = 1500
+export const GO_SALARY = 200
+export const JAIL_FINE = 50
+export const GO_POS = 0
+export const JAIL_POS = 10
+export const MAX_ROUNDS = 15
+export const HOTEL_LEVEL = 5
+export const HOUSE_RENT_MULTIPLIER = [1, 3, 5, 8, 11, 15]
+export const MONOPOLY_DIVIDEND_PERCENT = 20
+export const RENT_IMMUNITY_ROUNDS = 2
+export const MAINTENANCE_RATE = 0.02
+export const TRADE_BONUS = 50
+export const FORCED_BUY_MULTIPLIERS = [10, 12, 15]
+export const FORCED_BUY_LIMIT = FORCED_BUY_MULTIPLIERS.length
+export const FORCED_BUY_COMPENSATION_PERCENT = 30
+
+/** 首富总资产超过第二名身家的多少倍后，开放联合阵线。 */
+export const COOPERATION_TRIGGER_RATIO = 1.5
+
+/** 联合阵线成立后，成员代盟友建造的折扣。 */
+export const COOPERATION_BUILD_DISCOUNT = 0.85
+
+/** 联合阵线成员名下地产对外收租的倍率。 */
+export const COOPERATION_RENT_MULTIPLIER = 1.2
+
+export function houseCost(tile: TileDef): number {
+  return Math.round((tile.price ?? 0) * 0.5)
+}
+
+/** 建造费用：自己的城市原价，盟友的城市在联合阵线期间打 85 折。 */
+export function buildCost(tile: TileDef, partnerOwned: boolean): number {
+  const base = houseCost(tile)
+  return partnerOwned ? Math.round(base * COOPERATION_BUILD_DISCOUNT) : base
+}
+
+export function mortgageValue(tile: TileDef): number {
+  return Math.floor((tile.price ?? 0) / 2)
+}
+
+export function forcedBuyMultiplier(used: number): number {
+  return FORCED_BUY_MULTIPLIERS[
+    Math.min(Math.max(used, 0), FORCED_BUY_LIMIT - 1)
+  ]
+}
+
+export function forcedBuyPrice(tile: TileDef, used: number): number {
+  return (tile.price ?? 0) * forcedBuyMultiplier(used)
+}
+
+export const GROUP_INFO: Record<GroupId, { name: string; en: string; color: string }> = {
+  spain: { name: '西班牙', en: 'SPAIN', color: '#FF8A3D' },
+  brazil: { name: '巴西', en: 'BRAZIL', color: '#FFD23F' },
+  italy: { name: '意大利', en: 'ITALY', color: '#FF5C8A' },
+  japan: { name: '日本', en: 'JAPAN', color: '#FF4D4D' },
+  china: { name: '中国', en: 'CHINA', color: '#FF2E9A' },
+  france: { name: '法国', en: 'FRANCE', color: '#4F8BFF' },
+  uk: { name: '英国', en: 'UNITED KINGDOM', color: '#2BD97C' },
+  germany: { name: '德国', en: 'GERMANY', color: '#A66BFF' },
+  usa: { name: '美国', en: 'UNITED STATES', color: '#22D3EE' },
+}
+
+export const GROUP_ORDER: GroupId[] = [
+  'spain',
+  'brazil',
+  'italy',
+  'japan',
+  'china',
+  'france',
+  'uk',
+  'germany',
+  'usa',
+]
+
+export const BOARD: TileDef[] = [
+  { id: 0, type: 'go', name: '起点' },
+  { id: 1, type: 'property', name: '马德里', en: 'MADRID', group: 'spain', price: 60, rent: 6 },
+  { id: 2, type: 'chest', name: '命运' },
+  { id: 3, type: 'property', name: '巴塞罗那', en: 'BARCELONA', group: 'spain', price: 60, rent: 6 },
+  { id: 4, type: 'tax', name: '所得税', amount: 200 },
+  { id: 5, type: 'property', name: '里约热内卢', en: 'RIO DE JANEIRO', group: 'brazil', price: 100, rent: 10 },
+  { id: 6, type: 'chance', name: '机会' },
+  { id: 7, type: 'property', name: '圣保罗', en: 'SÃO PAULO', group: 'brazil', price: 100, rent: 10 },
+  { id: 8, type: 'property', name: '巴西利亚', en: 'BRASÍLIA', group: 'brazil', price: 120, rent: 12 },
+  { id: 9, type: 'property', name: '罗马', en: 'ROME', group: 'italy', price: 140, rent: 14 },
+  { id: 10, type: 'jail', name: '监狱' },
+  { id: 11, type: 'property', name: '米兰', en: 'MILAN', group: 'italy', price: 140, rent: 14 },
+  { id: 12, type: 'chance', name: '机会' },
+  { id: 13, type: 'property', name: '威尼斯', en: 'VENICE', group: 'italy', price: 160, rent: 16 },
+  { id: 14, type: 'property', name: '大阪', en: 'OSAKA', group: 'japan', price: 180, rent: 18 },
+  { id: 15, type: 'chest', name: '命运' },
+  { id: 16, type: 'property', name: '京都', en: 'KYOTO', group: 'japan', price: 180, rent: 18 },
+  { id: 17, type: 'property', name: '东京', en: 'TOKYO', group: 'japan', price: 200, rent: 20 },
+  { id: 18, type: 'chance', name: '机会' },
+  { id: 19, type: 'property', name: '北京', en: 'BEIJING', group: 'china', price: 220, rent: 22 },
+  { id: 20, type: 'freeparking', name: '免费停车' },
+  { id: 21, type: 'property', name: '上海', en: 'SHANGHAI', group: 'china', price: 220, rent: 22 },
+  { id: 22, type: 'chance', name: '机会' },
+  { id: 23, type: 'property', name: '香港', en: 'HONG KONG', group: 'china', price: 240, rent: 24 },
+  { id: 24, type: 'property', name: '巴黎', en: 'PARIS', group: 'france', price: 260, rent: 26 },
+  { id: 25, type: 'chest', name: '命运' },
+  { id: 26, type: 'property', name: '里昂', en: 'LYON', group: 'france', price: 260, rent: 26 },
+  { id: 27, type: 'property', name: '马赛', en: 'MARSEILLE', group: 'france', price: 280, rent: 28 },
+  { id: 28, type: 'property', name: '伦敦', en: 'LONDON', group: 'uk', price: 300, rent: 30 },
+  { id: 29, type: 'property', name: '曼彻斯特', en: 'MANCHESTER', group: 'uk', price: 300, rent: 30 },
+  { id: 30, type: 'gotojail', name: '入狱' },
+  { id: 31, type: 'property', name: '爱丁堡', en: 'EDINBURGH', group: 'uk', price: 320, rent: 32 },
+  { id: 32, type: 'property', name: '柏林', en: 'BERLIN', group: 'germany', price: 340, rent: 34 },
+  { id: 33, type: 'chest', name: '命运' },
+  { id: 34, type: 'property', name: '慕尼黑', en: 'MUNICH', group: 'germany', price: 340, rent: 34 },
+  { id: 35, type: 'property', name: '法兰克福', en: 'FRANKFURT', group: 'germany', price: 360, rent: 36 },
+  { id: 36, type: 'property', name: '纽约', en: 'NEW YORK', group: 'usa', price: 380, rent: 38 },
+  { id: 37, type: 'property', name: '芝加哥', en: 'CHICAGO', group: 'usa', price: 400, rent: 40 },
+  { id: 38, type: 'tax', name: '奢侈税', amount: 100 },
+  { id: 39, type: 'property', name: '洛杉矶', en: 'LOS ANGELES', group: 'usa', price: 420, rent: 42 },
+]
+
+// 基础租金统一按地价的 20% 计算，保证无盖房阶段也有足够的破产压力。
+for (const tile of BOARD) {
+  if (tile.type === 'property') tile.rent = Math.round((tile.price ?? 0) * 0.2)
+}
+
+const grouped: Record<GroupId, number[]> = {
+  spain: [],
+  brazil: [],
+  italy: [],
+  japan: [],
+  china: [],
+  france: [],
+  uk: [],
+  germany: [],
+  usa: [],
+}
+
+for (const tile of BOARD) {
+  if (tile.type === 'property' && tile.group) grouped[tile.group].push(tile.id)
+}
+
+export const GROUP_TILES = grouped

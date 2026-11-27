@@ -1,0 +1,395 @@
+import { useEffect, useState, type ReactNode } from 'react'
+
+type ChapterId = 'start' | 'property' | 'trade' | 'wealth' | 'cooperation' | 'end'
+
+interface Chapter {
+  id: ChapterId
+  label: string
+  kicker: string
+  title: string
+  lead: string
+}
+
+const CHAPTERS: Chapter[] = [
+  {
+    id: 'start',
+    label: '基础',
+    kicker: '01 / FIRST STEPS',
+    title: '开始旅行',
+    lead: '2–4 名玩家同屏轮流行动。买下世界名城，向路过的对手收取租金，最终成为资产最高的人。',
+  },
+  {
+    id: 'property',
+    label: '地产',
+    kicker: '02 / PROPERTY',
+    title: '地产与建造',
+    lead: '同国城市集齐后，城市会变成真正的现金机器。房屋、抵押与维护费都需要提前规划。',
+  },
+  {
+    id: 'trade',
+    label: '交易',
+    kicker: '03 / DEALS',
+    title: '交易与冲突',
+    lead: '交易、拍卖和强制收购，是在别人垄断之前改变地图版图的三种方式。',
+  },
+  {
+    id: 'wealth',
+    label: '财富榜',
+    kicker: '04 / WEALTH RANK',
+    title: '财富榜',
+    lead: '右栏每轮结算一次总资产排名。现金公开，地产估值隐藏。',
+  },
+  {
+    id: 'cooperation',
+    label: '联合',
+    kicker: '05 / COALITION',
+    title: '联合阵线',
+    lead: '当首富把所有人甩在身后，榜尾两名可以临时结盟，用合作开发追上差距。',
+  },
+  {
+    id: 'end',
+    label: '结算',
+    kicker: '06 / FINAL CALL',
+    title: '胜负与操作',
+    lead: '第 15 轮结束或只剩最后一名玩家时，游戏结算。',
+  },
+]
+
+function Section({
+  no,
+  title,
+  children,
+}: {
+  no: string
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <section className="rules-section">
+      <div className="rules-section-head">
+        <span className="rules-no">{no}</span>
+        <h3>{title}</h3>
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function Points({ items }: { items: ReactNode[] }) {
+  return (
+    <ul className="rules-points">
+      {items.map((item, index) => (
+        <li key={index}>{item}</li>
+      ))}
+    </ul>
+  )
+}
+
+function StartChapter() {
+  return (
+    <>
+      <div className="rules-stat-row">
+        <span className="rules-stat"><b>2–4</b> 玩家</span>
+        <span className="rules-stat"><b>$1,500</b> 起始资金</span>
+        <span className="rules-stat"><b>15</b> 回合上限</span>
+        <span className="rules-stat"><b>$200</b> 经过起点</span>
+      </div>
+      <Section no="01" title="一回合怎么进行">
+        <Points
+          items={[
+            '掷骰前可以建房、卖房、抵押、与其他玩家交易、发起强制收购。',
+            '掷骰后会依次移动、结算格子、支付租金或处理卡牌；购买无主城市或进入拍卖。',
+            '所有玩家完成一次行动后记为 1 回合，财富榜在此时刷新。',
+            '掷出双数可以再掷一次；连续三次双数直接入狱。',
+          ]}
+        />
+      </Section>
+      <Section no="02" title="起点、卡牌与监狱">
+        <Points
+          items={[
+            '经过或停在起点领取 $200。',
+            '机会卡与命运卡先展示卡面，点击「确定」后才真正结算移动、资金与后续地产。',
+            '监狱可以通过掷出双数、支付 $50 保释金或使用出狱卡离开；连续三次未掷出双数会强制保释。',
+          ]}
+        />
+      </Section>
+      <Section no="03" title="游戏目标">
+        <Points
+          items={[
+            '第 15 轮结束时按「现金 + 地产 + 建筑价值」排名，资产最高者获胜。',
+            '如果其他玩家全部破产，最后生还者立即获胜。',
+            '最终结算会公开所有人的资产；对局中的财富榜则隐藏地产估值。',
+          ]}
+        />
+      </Section>
+    </>
+  )
+}
+
+function PropertyChapter() {
+  return (
+    <>
+      <Section no="01" title="买地与收租">
+        <Points
+          items={[
+            '踩到无主城市可以按标价购买；放弃购买会进入公开拍卖。',
+            '踩到别人的城市需要支付租金；抵押中的城市不收租。',
+            '集齐同一国家的全部城市后，该组基础租金翻倍。',
+          ]}
+        />
+      </Section>
+      <Section no="02" title="房屋与旅馆">
+        <Points
+          items={[
+            '集齐同国城市后，掷骰前可以在自己的城市上建造，最多 4 栋房屋 + 1 座旅馆。',
+            '同组房屋必须均衡建造：不能在一座城市上明显领先其他同组城市。',
+            '建筑越多租金越高，旅馆拥有最高租金。',
+          ]}
+        />
+      </Section>
+      <Section no="03" title="抵押与维护费">
+        <Points
+          items={[
+            '同组没有建筑时可以抵押，获得 50% 地价；赎回需要支付 110%。',
+            '每轮开始时，未集齐国家的城市按地价 2% 缴纳维护费；已集齐的国家免征。',
+            '支付现金不足时会自动卖房、抵押；仍然不足才会破产，地产移交给债权人。',
+          ]}
+        />
+      </Section>
+    </>
+  )
+}
+
+function TradeChapter() {
+  return (
+    <>
+      <Section no="01" title="玩家交易">
+        <Points
+          items={[
+            '掷骰前可以与任一玩家交换城市和现金，支持还价。',
+            '同组有建筑的城市需要先清空建筑才能交易；抵押状态随地产转移。',
+            '每位玩家每轮第一次达成交易，可从银行获得 $50 补贴。',
+          ]}
+        />
+      </Section>
+      <Section no="02" title="垄断分红">
+        <Points
+          items={[
+            '交易直接帮对方集齐国家时，卖方保留该组 20% 的未来租金。',
+            '同时卖方获得 2 轮免租：这段时间经过该组城市不需要支付租金。',
+          ]}
+        />
+      </Section>
+      <Section no="03" title="强制收购">
+        <Points
+          items={[
+            '每人每局限用 3 次，价格依次为地价的 10 / 12 / 15 倍，对方不能拒绝。',
+            '支付金额的 30% 补偿给原主，70% 收归银行。',
+            '建筑和抵押会随地产转移，但不会触发垄断分红或免租。',
+          ]}
+        />
+      </Section>
+      <Section no="04" title="公开拍卖">
+        <Points
+          items={[
+            '放弃购买无主城市时进入拍卖，所有未破产玩家轮流报价。',
+            '可以按 +$5 / +$20 / +$50 / +$100 加价，也可以放弃。',
+            '每次报价后有 8 秒决策时间，超时自动放弃；最高出价者成交，全部放弃则流拍。',
+          ]}
+        />
+      </Section>
+    </>
+  )
+}
+
+function WealthChapter() {
+  return (
+    <>
+      <Section no="01" title="财富榜怎么算">
+        <Points
+          items={[
+            '排名依据是玩家的「现金 + 地产估值」之和；地产估值包括地价与建筑价值。',
+            '榜上只显示现金、地产数量和状态，地产估值与总资产不显示。',
+            '每轮所有玩家完成行动后刷新名次；现金会实时变化，名次按最近一次结算展示。',
+          ]}
+        />
+      </Section>
+      <Section no="02" title="联合阵线触发">
+        <Points
+          items={[
+            '当首富总资产超过第二名的 1.5 倍，且场上至少还有 3 名玩家时，最后一名可以向倒数第二名发起合作。',
+            '邀请由财富榜最后一名发起，倒数第二名可以同意或拒绝。',
+            '拒绝后本次邀请消失，下一轮结算时重新判断是否再次出现。',
+            '发起合作需要处于掷骰阶段；联合阵线成立后会立即生效。',
+          ]}
+        />
+      </Section>
+    </>
+  )
+}
+
+function CooperationChapter() {
+  return (
+    <>
+      <div className="rules-coop-grid">
+        <div className="rules-coop-card">
+          <span>01</span>
+          <strong>同盟免租</strong>
+          <p>两人经过对方地产不支付租金。</p>
+        </div>
+        <div className="rules-coop-card">
+          <span>02</span>
+          <strong>联合开发</strong>
+          <p>两人合计拥有某国全部城市时，视为双方都集齐，可以各自建造。</p>
+        </div>
+        <div className="rules-coop-card">
+          <span>03</span>
+          <strong>代建 85%</strong>
+          <p>为盟友城市建造只支付正常费用的 85%；自己的城市仍为 100%。</p>
+        </div>
+        <div className="rules-coop-card">
+          <span>04</span>
+          <strong>对外收租 120%</strong>
+          <p>双方名下所有地块对联盟外玩家收租提升至原租金的 120%。</p>
+        </div>
+      </div>
+      <Section no="01" title="合作的结束">
+        <Points
+          items={[
+            '合作没有固定期限，双方会一直保持联盟，直到有人主动退出或成员破产。',
+            '轮到任一合作成员时，右栏会出现「放弃合作」按钮；点击并二次确认后立即终止。',
+            '一方退出后，另一方会收到提示；联合开发、代建折扣和 120% 收租立即失效。',
+            '合作成员破产时，联合阵线自动终止。',
+          ]}
+        />
+      </Section>
+      <Section no="02" title="地图上的变化">
+        <Points
+          items={[
+            '合作期间资产管理面板会显示盟友城市，并标注「盟友城市」和代建价格。',
+            '联合阵线结束后，未集齐国家的城市会重新缴纳维护费。',
+            '联合阵线不改变最终胜负规则：结束时仍然各自计算个人总资产。',
+          ]}
+        />
+      </Section>
+    </>
+  )
+}
+
+function EndChapter() {
+  return (
+    <>
+      <Section no="01" title="两种结束方式">
+        <Points
+          items={[
+            '第 15 轮结束：所有存活玩家按「现金 + 地产 + 建筑价值」排名，最高者获胜。',
+            '最后生还：其他玩家全部破产时，剩下的玩家立即获胜。',
+            '最终结算会显示完整资产；对局过程中的财富榜隐藏地产估值。',
+          ]}
+        />
+      </Section>
+      <Section no="02" title="操作提示">
+        <Points
+          items={[
+            '放置骰子后棋子才会移动，移动期间操作按钮会锁定。',
+            '机会 / 命运卡必须点击「确定」后才会结算；资金和移动效果不会提前发生。',
+            '中央全息动画用于购地、建造、拍卖成交、联合阵线成立 / 终止、入狱、出狱和现金支出。',
+            '右栏可以关闭音效；规则手册不影响对局状态。',
+          ]}
+        />
+      </Section>
+    </>
+  )
+}
+
+function ChapterContent({ id }: { id: ChapterId }) {
+  switch (id) {
+    case 'start':
+      return <StartChapter />
+    case 'property':
+      return <PropertyChapter />
+    case 'trade':
+      return <TradeChapter />
+    case 'wealth':
+      return <WealthChapter />
+    case 'cooperation':
+      return <CooperationChapter />
+    case 'end':
+      return <EndChapter />
+  }
+}
+
+export function RulesPanel({ onClose }: { onClose: () => void }) {
+  const [chapterId, setChapterId] = useState<ChapterId>('start')
+  const chapter = CHAPTERS.find((item) => item.id === chapterId) ?? CHAPTERS[0]
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKeyDown)
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [onClose])
+
+  return (
+    <div
+      className="rules-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="游戏规则手册"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <div className="rules-panel">
+        <header className="rules-head">
+          <div>
+            <span className="side-kicker">WORLD TOUR // FIELD MANUAL</span>
+            <h2>旅行者规则手册</h2>
+            <p>2–4 人同屏热座 · 15 回合 · 联合阵线版本</p>
+          </div>
+          <button className="btn ghost sm" onClick={onClose}>
+            关闭
+          </button>
+        </header>
+
+        <div className="rules-tabs" role="tablist" aria-label="规则章节">
+          {CHAPTERS.map((item) => (
+            <button
+              key={item.id}
+              role="tab"
+              aria-selected={item.id === chapter.id}
+              className={`rules-tab ${item.id === chapter.id ? 'is-on' : ''}`}
+              onClick={() => setChapterId(item.id)}
+            >
+              <span>{item.label}</span>
+              <i>{item.kicker.split(' / ')[0]}</i>
+            </button>
+          ))}
+        </div>
+
+        <div className="rules-body">
+          <div className="rules-chapter-intro">
+            <span className="side-kicker">{chapter.kicker}</span>
+            <h3>{chapter.title}</h3>
+            <p>{chapter.lead}</p>
+          </div>
+          <ChapterContent id={chapter.id} />
+        </div>
+
+        <footer className="rules-foot">
+          <span>规则不会改变当前对局状态 · ESC 或点击背景关闭</span>
+          <button className="btn primary sm" onClick={onClose}>
+            返回游戏
+          </button>
+        </footer>
+      </div>
+    </div>
+  )
+}

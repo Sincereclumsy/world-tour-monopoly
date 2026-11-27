@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.tmp/
+shots/
+*.local
+*.log
+.env
+.env.*
+.DS_Store
