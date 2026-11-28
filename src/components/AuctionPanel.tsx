@@ -227,6 +227,7 @@ export function AuctionPanel({
               state={state}
               highlight={{ [tile.id]: group?.color ?? '#D9A441' }}
               title="拍卖地图"
+              focusLabel={`拍卖 · ${tile.name}`}
               caption="高亮 = 本次拍卖地产"
             />
           </aside>

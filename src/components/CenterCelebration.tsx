@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 
 export type CelebrationKind =
   | 'buy'
+  | 'forced'
   | 'build'
   | 'cooperation'
   | 'cooperationEnd'
@@ -27,6 +28,7 @@ export interface CelebrationData extends CelebrationInput {
 
 const META: Record<CelebrationKind, { kicker: string; foot: string }> = {
   buy: { kicker: 'PROPERTY ACQUIRED', foot: '都市已并入你的版图' },
+  forced: { kicker: 'FORCED ACQUISITION', foot: '强制交割完成' },
   build: { kicker: 'CONSTRUCTION COMPLETE', foot: '建筑已接入城市电网' },
   cooperation: { kicker: 'COALITION FORMED', foot: '联合阵线已接入' },
   cooperationEnd: { kicker: 'COALITION DISSOLVED', foot: '合作效果已解除' },
@@ -38,7 +40,7 @@ const META: Record<CelebrationKind, { kicker: string; foot: string }> = {
 }
 
 function CelebrationArt({ kind }: { kind: CelebrationKind }) {
-  if (kind === 'buy') {
+  if (kind === 'buy' || kind === 'forced') {
     return (
       <svg viewBox="0 0 120 120" aria-hidden>
         <polygon className="celebration-hex" points="60,4 110,32 110,88 60,116 10,88 10,32" />

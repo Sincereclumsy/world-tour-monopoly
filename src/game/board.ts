@@ -48,7 +48,7 @@ export function nextMaintenanceRound(
   return null
 }
 export const TRADE_BONUS = 100
-export const FORCED_BUY_MULTIPLIERS = [10, 12, 15]
+export const FORCED_BUY_MULTIPLIERS = [6, 9, 12]
 export const FORCED_BUY_LIMIT = FORCED_BUY_MULTIPLIERS.length
 export const FORCED_BUY_COMPENSATION_PERCENT = 30
 

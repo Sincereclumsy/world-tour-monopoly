@@ -7,6 +7,7 @@ interface Props {
   highlight?: Record<number, string>
   title?: string
   caption?: string
+  focusLabel?: string
 }
 
 const SPECIAL_LABEL: Record<string, string> = {
@@ -24,6 +25,7 @@ export function MiniBoard({
   highlight = {},
   title = '地图缩略图',
   caption = '彩色边框为归属 · 圆点为玩家位置',
+  focusLabel,
 }: Props) {
   return (
     <figure className="mini-board-card">
@@ -31,6 +33,7 @@ export function MiniBoard({
         <span>{title}</span>
         <span>LIVE MAP</span>
       </div>
+      {focusLabel && <div className="mini-board-focus">{focusLabel}</div>}
       <div className="mini-board" role="img" aria-label="棋盘缩略图">
         {BOARD.map((tile) => {
           const { row, col } = gridPos(tile.id)

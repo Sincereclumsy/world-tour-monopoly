@@ -11,6 +11,7 @@ import {
 } from '../game/board'
 import type { Action, GameState } from '../game/types'
 import { Dice } from './Dice'
+import { MiniBoard } from './MiniBoard'
 import { playCardDraw } from '../sound'
 import type { ToastInput } from './Toast'
 
@@ -498,6 +499,23 @@ export function CenterPanel({
           ) : (
             <p className="card-draw-text">点击棋盘目的地</p>
           )}
+          <div className="travel-mini-map">
+            <MiniBoard
+              state={state}
+              highlight={
+                travelTarget !== null
+                  ? { [travelTarget]: '#2F7A76' }
+                  : {}
+              }
+              title="旅游地图"
+              focusLabel={
+                travelTarget !== null
+                  ? `目的地 · ${BOARD[travelTarget].name}`
+                  : '待选择目的地'
+              }
+              caption="点击棋盘上的高亮格子选择目的地"
+            />
+          </div>
           <div className="event-actions">
             <button
               className="btn primary"

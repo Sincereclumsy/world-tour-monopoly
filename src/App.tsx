@@ -146,6 +146,8 @@ export default function App() {
     celebrationId.current += 1
     if (input.kind === 'auction') {
       playGavel()
+    } else if (input.kind === 'forced') {
+      playAcquire()
     } else {
       playHologram()
     }
@@ -304,16 +306,15 @@ export default function App() {
           const ownerId = game.ownership[changedTile.id]
           const owner = ownerId !== null ? game.players[ownerId] : null
           const pending = previous.pending
-          const newLog = game.log.slice(-4).join(' ')
+          const lastLog = game.log[game.log.length - 1] ?? ''
           const isAuction = pending?.type === 'auction'
           const isBuy = pending?.type === 'buy'
-          const isForced = newLog.includes('强制收购')
-          const isTrade = newLog.includes('交易')
+          const isForced = lastLog.includes('强制收购')
 
-          if (owner && (isAuction || isBuy || (isForced && !isTrade))) {
+          if (owner && (isAuction || isBuy || isForced)) {
             const info = changedTile.group ? GROUP_INFO[changedTile.group] : null
             events.push({
-              kind: isAuction ? 'auction' : 'buy',
+              kind: isAuction ? 'auction' : isForced ? 'forced' : 'buy',
               title: changedTile.name,
               subtitle: isAuction
                 ? `${owner.name} 竞拍得到`
@@ -361,7 +362,6 @@ export default function App() {
     if (action.type === 'BUILD') playBuild()
     if (action.type === 'AUCTION_PASS') playAuctionPass()
     if (action.type === 'TRADE') playTrade()
-    if (action.type === 'FORCE_BUY') playAcquire()
     if (action.type === 'START_COOPERATION') playCoalition()
     if (action.type === 'REJECT_COOPERATION') playAuctionPass()
     if (action.type === 'END_COOPERATION') playCoalitionEnd()
@@ -431,7 +431,7 @@ export default function App() {
         (price * FORCED_BUY_COMPENSATION_PERCENT) / 100,
       )
       celebrate({
-        kind: 'buy',
+        kind: 'forced',
         title: tile.name,
         subtitle: `${buyer.name} 强制收购${owner ? ` · ${owner.name}` : ''}`,
         detail: `${multiplier} 倍地价 · 支付 ${money(price)} · 对方补偿 ${money(compensation)}`,
