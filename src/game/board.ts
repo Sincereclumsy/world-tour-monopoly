@@ -6,7 +6,17 @@ export const JAIL_FINE = 50
 export const TRAVEL_COST = 70
 export const GO_POS = 0
 export const JAIL_POS = 10
-export const MAX_ROUNDS = 30
+/** 人数越多，每轮行动越多，因此缩短回合上限来保持单局时长接近。 */
+export const MAX_ROUNDS_BY_PLAYERS: Record<number, number> = {
+  2: 30,
+  3: 24,
+  4: 20,
+}
+export const MAX_ROUNDS = MAX_ROUNDS_BY_PLAYERS[2]
+
+export function maxRoundsFor(playerCount: number): number {
+  return MAX_ROUNDS_BY_PLAYERS[playerCount] ?? MAX_ROUNDS
+}
 export const HOTEL_LEVEL = 5
 export const HOUSE_RENT_MULTIPLIER = [1, 3, 5, 8, 11, 15]
 /** 第 1–5 栋建筑依次按基础建房费的 1 / 1.5 / 2 / 2.5 / 3 倍计价。 */

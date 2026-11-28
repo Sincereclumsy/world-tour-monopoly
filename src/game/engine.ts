@@ -13,7 +13,6 @@ import {
   JAIL_FINE,
   JAIL_POS,
   MAINTENANCE_RATE,
-  MAX_ROUNDS,
   MONOPOLY_DIVIDEND_PERCENT,
   RENT_IMMUNITY_ROUNDS,
   RENT_REDUCTION,
@@ -24,6 +23,7 @@ import {
   forcedBuyMultiplier,
   forcedBuyPrice,
   houseInvestment,
+  maxRoundsFor,
   mortgageValue,
   sellHouseValue,
 } from './board'
@@ -91,7 +91,7 @@ export function createGame(names: string[], colors: string[]): GameState {
     log: [`游戏开始，${players[0].name} 先手。`],
     winner: null,
     round: 1,
-    maxRounds: MAX_ROUNDS,
+    maxRounds: maxRoundsFor(players.length),
     turnCount: 0,
     endReason: null,
   }
