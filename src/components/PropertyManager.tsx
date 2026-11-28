@@ -122,9 +122,11 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
                   const mortValue = mortgageValue(tile)
                   const redeemCost = Math.ceil(mortValue * 1.1)
 
+                  const blocked = (state.blockedTiles[tile.id] ?? 0) > state.round
                   const canBuild =
                     group.combinedComplete &&
                     !anyMortgaged &&
+                    !blocked &&
                     level < HOTEL_LEVEL &&
                     level <= minLevel &&
                     player.cash >= cost
@@ -135,6 +137,7 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
 
                   let buildReason = ''
                   if (!group.combinedComplete) buildReason = '需集齐同国城市'
+                  else if (blocked) buildReason = '城市封锁中'
                   else if (anyMortgaged) buildReason = '同组有抵押地产'
                   else if (level >= HOTEL_LEVEL) buildReason = '已建满旅馆'
                   else if (level > minLevel) buildReason = '需先均衡同组房屋'
@@ -158,6 +161,7 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
                             <span className="manager-partner-tag">盟友城市</span>
                           )}
                           {mortgaged && <span className="mortgage-tag inline">抵押</span>}
+                          {blocked && <span className="mortgage-tag inline">封锁</span>}
                         </div>
                         <div className="manager-meta">
                           售价 {money(tile.price ?? 0)} · 基础租金 {money(baseRent(tile))}

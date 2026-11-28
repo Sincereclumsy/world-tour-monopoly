@@ -28,7 +28,13 @@ import {
   mortgageValue,
   sellHouseValue,
 } from './board'
-import { drawCard, findCard, type CardDef } from './cards'
+import {
+  CHANCE_DECK_INITIAL,
+  drawCard,
+  drawChanceCard,
+  findCard,
+  type CardDef,
+} from './cards'
 import type {
   Action,
   Cooperation,
@@ -58,6 +64,9 @@ export function createGame(names: string[], colors: string[]): GameState {
     inJail: false,
     jailTurns: 0,
     jailCards: 0,
+    travelPasses: 0,
+    fastForwardCards: 0,
+    forceRollTwelve: false,
     bankrupt: false,
     tradeBonusRound: -1,
     forcedBuysUsed: 0,
@@ -87,6 +96,10 @@ export function createGame(names: string[], colors: string[]): GameState {
     mortgaged,
     rentShares: {},
     rentImmunities: [],
+    chanceDeck: [...CHANCE_DECK_INITIAL],
+    blockedTiles: {},
+    doubleLossArmed: false,
+    doubleGainArmed: false,
     wealthRanking: [],
     cooperation: null,
     cooperationInvite: null,
@@ -223,6 +236,16 @@ export function reduce(state: GameState, action: Action): GameState {
       return doUseJailCard(s)
     case 'RESOLVE_CARD':
       return doResolveCard(s)
+    case 'CHOOSE_BLOCK_TILE':
+      return doChooseBlockTile(s, action.tileId)
+    case 'CHOOSE_CARD_PARITY':
+      return doChooseCardParity(s, action.choice)
+    case 'CHOOSE_DUEL_TILE':
+      return doChooseDuelTile(s, action.tileId)
+    case 'CHOOSE_DUEL_OPPONENT':
+      return doChooseDuelOpponent(s, action.opponentId)
+    case 'USE_FAST_FORWARD':
+      return doUseFastForward(s)
     case 'BUILD':
       return doBuild(s, action.tileId)
     case 'SELL_HOUSE':
@@ -240,7 +263,7 @@ export function reduce(state: GameState, action: Action): GameState {
     case 'FORCE_BUY':
       return doForceBuy(s, action.tileId)
     case 'TRAVEL':
-      return doTravel(s, action.tileId)
+      return doTravel(s, action.tileId, action.usePass)
     case 'TRAVEL_DECLINE':
       return doDeclineTravel(s)
     case 'CONFIRM_MAINTENANCE':
@@ -282,8 +305,14 @@ function doRoll(s: GameState): GameState {
     return s
   }
 
-  const d1 = d6()
-  const d2 = d6()
+  let d1 = d6()
+  let d2 = d6()
+  if (p.forceRollTwelve) {
+    d1 = 6
+    d2 = 6
+    p.forceRollTwelve = false
+    addLog(s, `${p.name} 的「火速前进」生效，掷出 6+6。`)
+  }
   s.dice = [d1, d2]
   s.rollSeq += 1
 
@@ -402,21 +431,27 @@ function doEndTurn(s: GameState): GameState {
   return s
 }
 
-function doTravel(s: GameState, tileId: number): GameState {
+function doTravel(s: GameState, tileId: number, usePass = false): GameState {
   if (s.phase !== 'pending' || s.pending?.type !== 'travel') return s
 
   const p = currentPlayer(s)
   const tile = BOARD[tileId]
   if (!tile || tile.type === 'jail') return s
-  if (p.cash < TRAVEL_COST) return s
+  if (usePass ? p.travelPasses <= 0 : p.cash < TRAVEL_COST) return s
 
-  p.cash -= TRAVEL_COST
+  let costText = ''
+  if (usePass) {
+    p.travelPasses -= 1
+    costText = '使用免费旅游卡，'
+  } else {
+    p.cash -= TRAVEL_COST
+    costText = `支付 $${TRAVEL_COST}，`
+  }
   s.pending = null
   p.pos = tileId
-  const ctx: Ctx = {
-    msgs: [`支付 $${TRAVEL_COST} 旅游，前往「${tile.name}」。`],
-  }
-  addLog(s, `${p.name} 支付 $${TRAVEL_COST} 旅游，前往「${tile.name}」。`)
+  const actionText = `${costText}旅游前往「${tile.name}」。`
+  const ctx: Ctx = { msgs: [actionText] }
+  addLog(s, `${p.name} ${actionText}`)
 
   // 直接到达目的地，不额外领取经过起点的工资。
   if (tile.type !== 'travel') {
@@ -461,13 +496,120 @@ function doResolveCard(s: GameState): GameState {
   return s
 }
 
+function doChooseBlockTile(s: GameState, tileId: number): GameState {
+  if (s.pending?.type !== 'cardBlock') return s
+  const tile = BOARD[tileId]
+  if (!tile || tile.type !== 'property') return s
+
+  s.pending = null
+  s.blockedTiles[tile.id] = s.round + 2
+  addLog(s, `「${tile.name}」被过河拆桥封锁两个回合。`)
+  setAck(s, `过河拆桥：封锁「${tile.name}」两个回合，期间无法购买、盖房或收租。`)
+  return s
+}
+
+function doChooseCardParity(
+  s: GameState,
+  choice: 'odd' | 'even',
+): GameState {
+  if (s.pending?.type !== 'cardParity') return s
+  const p = currentPlayer(s)
+  const d1 = d6()
+  const d2 = d6()
+  const sum = d1 + d2
+  const parity: 'odd' | 'even' = sum % 2 === 0 ? 'even' : 'odd'
+  const won = parity === choice
+  s.dice = [d1, d2]
+  s.rollSeq += 1
+  s.pending = null
+
+  const choiceText = choice === 'odd' ? '奇数' : '偶数'
+  const resultText = `${p.name} 选择${choiceText}，掷出 ${d1}+${d2}=${sum}（${
+    parity === 'odd' ? '奇数' : '偶数'
+  }）。`
+
+  if (won) {
+    gainCash(s, p, 200, '奇偶运获胜，获得')
+    setAck(s, `${resultText} 猜对了，获得 $200。`)
+  } else {
+    const text = `${resultText} 猜错了，支付 $200。`
+    const paid = pay(s, p, 200, null, '奇偶运失败', {
+      kind: 'ack',
+      text,
+    })
+    if (paid) setAck(s, text)
+  }
+  return s
+}
+
+function doChooseDuelTile(s: GameState, tileId: number): GameState {
+  if (s.pending?.type !== 'cardDuel' || s.pending.stage !== 'tile') return s
+  const tile = BOARD[tileId]
+  if (!tile || tile.type !== 'property' || s.ownership[tile.id] !== null) return s
+
+  s.pending = { ...s.pending, stage: 'opponent', tileId }
+  s.phase = 'pending'
+  return s
+}
+
+function doChooseDuelOpponent(s: GameState, opponentId: number): GameState {
+  if (s.pending?.type !== 'cardDuel' || s.pending.stage !== 'opponent') return s
+  const p = currentPlayer(s)
+  const opponent = s.players[opponentId]
+  const tile =
+    s.pending.tileId !== undefined ? BOARD[s.pending.tileId] : undefined
+  if (
+    !opponent ||
+    opponent.bankrupt ||
+    opponent.id === p.id ||
+    !tile ||
+    tile.type !== 'property' ||
+    s.ownership[tile.id] !== null
+  ) {
+    return s
+  }
+
+  s.pending = {
+    type: 'auction',
+    tileId: tile.id,
+    highBid: 0,
+    highBidder: null,
+    activeIds: [p.id, opponent.id],
+    turnId: p.id,
+    step: 50,
+    special: true,
+  }
+  s.phase = 'pending'
+  addLog(
+    s,
+    `${p.name} 与 ${opponent.name} 为「${tile.name}」展开拍卖决斗（每次 +$50）。`,
+  )
+  return s
+}
+
+function doUseFastForward(s: GameState): GameState {
+  if (s.phase !== 'roll') return s
+  const p = currentPlayer(s)
+  if (p.fastForwardCards <= 0) return s
+
+  p.fastForwardCards -= 1
+  p.forceRollTwelve = true
+  addLog(s, `${p.name} 使用了「火速前进」，下一次掷骰必定为 6+6。`)
+  return s
+}
+
 /* ------------------------------ property mgmt ---------------------------- */
+
+function isTileBlocked(s: GameState, tileId: number): boolean {
+  return (s.blockedTiles[tileId] ?? 0) > s.round
+}
 
 function doBuild(s: GameState, tileId: number): GameState {
   if (s.phase !== 'roll') return s
   const p = currentPlayer(s)
   const tile = BOARD[tileId]
   if (tile.type !== 'property' || !tile.group) return s
+  if (isTileBlocked(s, tile.id)) return s
 
   const ownerId = s.ownership[tile.id]
   const partnerId = cooperationPartnerOf(s, p.id)
@@ -566,7 +708,21 @@ function doTrade(s: GameState, action: Extract<Action, { type: 'TRADE' }>): Game
 
   const offerCash = Math.max(0, Math.floor(Number(action.offerCash) || 0))
   const requestCash = Math.max(0, Math.floor(Number(action.requestCash) || 0))
+  const offerTravelPasses = Math.max(
+    0,
+    Math.floor(Number(action.offerTravelPasses) || 0),
+  )
+  const requestTravelPasses = Math.max(
+    0,
+    Math.floor(Number(action.requestTravelPasses) || 0),
+  )
+  const offerJailCards = Math.max(0, Math.floor(Number(action.offerJailCards) || 0))
+  const requestJailCards = Math.max(0, Math.floor(Number(action.requestJailCards) || 0))
   if (offerCash > Math.max(0, from.cash) || requestCash > to.cash) return s
+  if (offerTravelPasses > from.travelPasses || requestTravelPasses > to.travelPasses) {
+    return s
+  }
+  if (offerJailCards > from.jailCards || requestJailCards > to.jailCards) return s
 
   const offerTiles = [...new Set(action.offerTiles)]
   const requestTiles = [...new Set(action.requestTiles)]
@@ -575,7 +731,11 @@ function doTrade(s: GameState, action: Extract<Action, { type: 'TRADE' }>): Game
     offerTiles.length === 0 &&
     requestTiles.length === 0 &&
     offerCash === 0 &&
-    requestCash === 0
+    requestCash === 0 &&
+    offerTravelPasses === 0 &&
+    requestTravelPasses === 0 &&
+    offerJailCards === 0 &&
+    requestJailCards === 0
   ) {
     return s
   }
@@ -598,6 +758,15 @@ function doTrade(s: GameState, action: Extract<Action, { type: 'TRADE' }>): Game
   to.cash -= requestCash
   from.cash += requestCash
 
+  from.travelPasses -= offerTravelPasses
+  to.travelPasses += offerTravelPasses
+  to.travelPasses -= requestTravelPasses
+  from.travelPasses += requestTravelPasses
+  from.jailCards -= offerJailCards
+  to.jailCards += offerJailCards
+  to.jailCards -= requestJailCards
+  from.jailCards += requestJailCards
+
   for (const id of offerTiles) s.ownership[id] = to.id
   for (const id of requestTiles) s.ownership[id] = from.id
 
@@ -606,9 +775,13 @@ function doTrade(s: GameState, action: Extract<Action, { type: 'TRADE' }>): Game
   const parts: string[] = []
   if (offeredNames) parts.push(`${from.name} 给出 ${offeredNames}`)
   if (offerCash > 0) parts.push(`$${offerCash}`)
+  if (offerTravelPasses > 0) parts.push(`免费旅游卡×${offerTravelPasses}`)
+  if (offerJailCards > 0) parts.push(`出狱卡×${offerJailCards}`)
   const received: string[] = []
   if (requestedNames) received.push(requestedNames)
   if (requestCash > 0) received.push(`$${requestCash}`)
+  if (requestTravelPasses > 0) received.push(`免费旅游卡×${requestTravelPasses}`)
+  if (requestJailCards > 0) received.push(`出狱卡×${requestJailCards}`)
   addLog(
     s,
     `${from.name} 与 ${to.name} 达成交易：${parts.join(' + ') || '无'} ⇄ ${received.join(' + ') || '无'}。`,
@@ -691,6 +864,7 @@ function doForceBuy(s: GameState, tileId: number): GameState {
 
   const tile = BOARD[tileId]
   if (tile.type !== 'property' || !tile.group) return s
+  if (isTileBlocked(s, tile.id)) return s
 
   const ownerId = s.ownership[tileId]
   if (ownerId == null || ownerId === buyer.id) return s
@@ -850,7 +1024,9 @@ function doBid(
   const bidder = s.players[a.turnId]
   if (!bidder || bidder.bankrupt) return s
 
-  const increment = Math.floor(Number(action.increment ?? a.step) || 0)
+  const increment = a.special
+    ? 50
+    : Math.floor(Number(action.increment ?? a.step) || 0)
   if (increment <= 0) return s
 
   const nextBid = a.highBid + increment
@@ -1080,8 +1256,7 @@ function moveAndResolve(s: GameState, p: Player, steps: number) {
 
   const ctx: Ctx = { msgs: [] }
   if (passedGo) {
-    p.cash += GO_SALARY
-    addLog(s, `${p.name} 经过起点，领取 $${GO_SALARY}。`)
+    gainCash(s, p, GO_SALARY, '经过起点，领取')
     ctx.msgs.push(`经过起点，领取 $${GO_SALARY}。`)
   }
 
@@ -1139,11 +1314,21 @@ function resolveTile(s: GameState, p: Player, tileId: number, depth: number, ctx
         ctx.msgs.push('连续抽卡，今天的运气实在特别。')
         return
       }
-      const card = drawCard(tile.type)
-      addLog(s, `${p.name} 抽到「${card.text}」。`)
+      const isChanceTile = tile.type === 'chance' && s.chanceDeck.length > 0
+      const drawn = isChanceTile
+        ? drawChanceCard(s.chanceDeck)
+        : { card: drawCard('chest'), deck: s.chanceDeck }
+      if (!drawn) return
+      s.chanceDeck = drawn.deck
+      const card = drawn.card
+      const cardKind = isChanceTile ? 'chance' : 'chest'
+      addLog(
+        s,
+        `${p.name} 抽到${cardKind === 'chance' ? '机会' : '命运'}「${card.text}」。`,
+      )
       s.pending = {
         type: 'card',
-        kind: tile.type,
+        kind: cardKind,
         cardId: card.id,
         text: card.text,
         note: ctx.msgs.join(' '),
@@ -1154,6 +1339,11 @@ function resolveTile(s: GameState, p: Player, tileId: number, depth: number, ctx
 
     case 'property': {
       const ownerId = s.ownership[tile.id]
+
+      if (isTileBlocked(s, tile.id)) {
+        ctx.msgs.push(`「${tile.name}」正在封锁中，无法购买、盖房或收租。`)
+        return
+      }
 
       if (ownerId != null && !s.players[ownerId].bankrupt) {
         if (ownerId === p.id) {
@@ -1288,8 +1478,7 @@ function applyCard(s: GameState, p: Player, card: CardDef, depth: number, ctx: C
   switch (effect.kind) {
     case 'money': {
       if (effect.amount >= 0) {
-        p.cash += effect.amount
-        addLog(s, `${p.name} 获得 $${effect.amount}。`)
+        gainCash(s, p, effect.amount, '获得')
       } else {
         pay(s, p, -effect.amount, null, '支付卡牌费用', { kind: 'end-turn' })
       }
@@ -1299,6 +1488,82 @@ function applyCard(s: GameState, p: Player, card: CardDef, depth: number, ctx: C
     case 'jailCard': {
       p.jailCards += 1
       addLog(s, `${p.name} 获得一张「出狱卡」。`)
+      return
+    }
+
+    case 'travelPass': {
+      p.travelPasses += 1
+      addLog(s, `${p.name} 获得一张「免费旅游卡」。`)
+      return
+    }
+
+    case 'blockTile': {
+      s.pending = {
+        type: 'cardBlock',
+        cardId: card.id,
+        text: card.text,
+        note: ctx.msgs.join(' '),
+      }
+      s.phase = 'pending'
+      return
+    }
+
+    case 'parity': {
+      s.pending = {
+        type: 'cardParity',
+        cardId: card.id,
+        text: card.text,
+        note: ctx.msgs.join(' '),
+      }
+      s.phase = 'pending'
+      return
+    }
+
+    case 'doubleLoss': {
+      s.doubleLossArmed = true
+      addLog(s, `${p.name} 触发「雪上加霜」：下一次现金支出翻倍。`)
+      return
+    }
+
+    case 'auctionDuel': {
+      const emptyTiles = BOARD.filter(
+        (tile) => tile.type === 'property' && s.ownership[tile.id] === null,
+      )
+      if (emptyTiles.length === 0) {
+        addLog(s, `没有空的城市格，「拍卖决斗」作废。`)
+        setAck(s, '场上没有空的城市格，「拍卖决斗」作废。')
+        return
+      }
+      s.pending = {
+        type: 'cardDuel',
+        cardId: card.id,
+        text: card.text,
+        note: ctx.msgs.join(' '),
+        stage: 'tile',
+      }
+      s.phase = 'pending'
+      return
+    }
+
+    case 'fastForward': {
+      p.fastForwardCards += 1
+      addLog(s, `${p.name} 获得一张「火速前进」。`)
+      return
+    }
+
+    case 'retreatAll': {
+      for (const other of s.players) {
+        if (other.bankrupt || other.id === p.id) continue
+        other.pos =
+          (other.pos - effect.steps + BOARD.length) % BOARD.length
+        addLog(s, `${other.name} 被「退退退」后退 ${effect.steps} 格。`)
+      }
+      return
+    }
+
+    case 'doubleGain': {
+      s.doubleGainArmed = true
+      addLog(s, `${p.name} 触发「泡沫经济」：下一次收益翻倍。`)
       return
     }
 
@@ -1312,8 +1577,7 @@ function applyCard(s: GameState, p: Player, card: CardDef, depth: number, ctx: C
       const old = p.pos
       p.pos = effect.pos
       if (effect.pos === GO_POS && old !== GO_POS) {
-        p.cash += GO_SALARY
-        addLog(s, `${p.name} 回到起点，领取 $${GO_SALARY}。`)
+        gainCash(s, p, GO_SALARY, '回到起点，领取')
         ctx.msgs.push(`回到起点，领取 $${GO_SALARY}。`)
       }
       resolveTile(s, p, effect.pos, depth + 1, ctx)
@@ -1325,8 +1589,7 @@ function applyCard(s: GameState, p: Player, card: CardDef, depth: number, ctx: C
       const target = (old + effect.steps) % BOARD.length
       p.pos = target
       if (target < old) {
-        p.cash += GO_SALARY
-        addLog(s, `${p.name} 经过起点，领取 $${GO_SALARY}。`)
+        gainCash(s, p, GO_SALARY, '经过起点，领取')
         ctx.msgs.push(`经过起点，领取 $${GO_SALARY}。`)
       }
       resolveTile(s, p, target, depth + 1, ctx)
@@ -1337,6 +1600,24 @@ function applyCard(s: GameState, p: Player, card: CardDef, depth: number, ctx: C
 
 /* ------------------------------- money flow ------------------------------ */
 
+function gainCash(
+  s: GameState,
+  player: Player,
+  amount: number,
+  reason: string,
+): number {
+  if (amount <= 0) return 0
+  let received = amount
+  if (s.doubleGainArmed) {
+    received *= 2
+    s.doubleGainArmed = false
+    addLog(s, `泡沫经济生效：${player.name} 的收益翻倍。`)
+  }
+  player.cash += received
+  addLog(s, `${player.name} ${reason} $${received}。`)
+  return received
+}
+
 function pay(
   s: GameState,
   from: Player,
@@ -1346,6 +1627,18 @@ function pay(
   resume: DeficitResume,
 ): boolean {
   if (amount <= 0) return true
+
+  if (s.doubleLossArmed && reason !== '缴纳地产维护费') {
+    amount *= 2
+    s.doubleLossArmed = false
+    if (resume.kind === 'ack') {
+      resume = {
+        ...resume,
+        text: `${resume.text} 雪上加霜生效，本次支出翻倍。`,
+      }
+    }
+    addLog(s, `雪上加霜生效：${from.name} 的本次支出翻倍。`)
+  }
 
   if (from.cash < amount) {
     const shortfall = amount - from.cash
@@ -1368,7 +1661,16 @@ function pay(
   }
 
   from.cash -= amount
-  if (toId !== null) s.players[toId].cash += amount
+  if (toId !== null) {
+    const to = s.players[toId]
+    let received = amount
+    if (s.doubleGainArmed) {
+      received *= 2
+      s.doubleGainArmed = false
+      addLog(s, `泡沫经济生效：${to.name} 的收益翻倍。`)
+    }
+    to.cash += received
+  }
   addLog(
     s,
     `${from.name} ${reason} $${amount}${toId !== null ? `，付给 ${s.players[toId].name}` : ''}。`,
@@ -1399,7 +1701,13 @@ function doSettleDeficit(s: GameState): GameState {
   const creditor =
     debt.creditorId !== null ? s.players[debt.creditorId] : null
   if (creditor && !creditor.bankrupt) {
-    creditor.cash += debt.amount
+    let received = debt.amount
+    if (s.doubleGainArmed) {
+      received *= 2
+      s.doubleGainArmed = false
+      addLog(s, `泡沫经济生效：${creditor.name} 的收益翻倍。`)
+    }
+    creditor.cash += received
   }
 
   addLog(

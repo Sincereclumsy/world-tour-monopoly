@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Board } from './components/Board'
+import { CardChoiceDialog } from './components/CardChoiceDialog'
 import { CenterPanel } from './components/CenterPanel'
 import { AcquirePanel } from './components/AcquirePanel'
 import { AuctionPanel } from './components/AuctionPanel'
@@ -89,6 +90,7 @@ export default function App() {
   const [rulesOpen, setRulesOpen] = useState(false)
   const [travelSelecting, setTravelSelecting] = useState(false)
   const [travelTarget, setTravelTarget] = useState<number | null>(null)
+  const [travelUsePass, setTravelUsePass] = useState(false)
   const [toast, setToast] = useState<ToastData | null>(null)
   const [celebration, setCelebration] = useState<CelebrationData | null>(null)
   const [muted, setMuted] = useState(() => {
@@ -188,6 +190,20 @@ export default function App() {
     }
 
     const events: CelebrationInput[] = []
+
+    if (
+      previous.chanceDeck.length > 0 &&
+      game.chanceDeck.length === 0
+    ) {
+      events.push({
+        kind: 'chanceEmpty',
+        title: '机会牌库耗尽',
+        subtitle: '三个机会格已变为命运格',
+        detail: '共享机会牌库没有剩余卡牌',
+        accent: '#D9A441',
+        playerColor: '#2F7A76',
+      })
+    }
 
     if (!previous.cooperation && game.cooperation) {
       const members = game.cooperation.memberIds
@@ -359,6 +375,7 @@ export default function App() {
     if (action.type === 'ROLL') playDice()
     if (action.type === 'BUY') playPurchase()
     if (action.type === 'RESOLVE_CARD') playCardConfirm()
+    if (action.type === 'CHOOSE_CARD_PARITY') playDice()
     if (action.type === 'BUILD') playBuild()
     if (action.type === 'AUCTION_PASS') playAuctionPass()
     if (action.type === 'TRADE') playTrade()
@@ -497,13 +514,16 @@ export default function App() {
     if (game?.pending?.type !== 'travel') {
       setTravelSelecting(false)
       setTravelTarget(null)
+      setTravelUsePass(false)
     }
   }, [game?.pending?.type, game?.current, game?.phase])
 
-  const beginTravel = () => {
+  const beginTravel = (usePass: boolean) => {
     if (!game) return
     const player = game.players[game.current]
-    if (!player || player.cash < TRAVEL_COST) return
+    if (!player) return
+    if (usePass ? player.travelPasses <= 0 : player.cash < TRAVEL_COST) return
+    setTravelUsePass(usePass)
     setTravelSelecting(true)
     setTravelTarget(null)
   }
@@ -517,11 +537,16 @@ export default function App() {
   const cancelTravelSelection = () => {
     setTravelSelecting(false)
     setTravelTarget(null)
+    setTravelUsePass(false)
   }
 
   const confirmTravel = () => {
     if (travelTarget === null) return
-    dispatch({ type: 'TRAVEL', tileId: travelTarget })
+    dispatch({
+      type: 'TRAVEL',
+      tileId: travelTarget,
+      usePass: travelUsePass,
+    })
   }
 
   const declineTravel = () => {
@@ -602,6 +627,7 @@ export default function App() {
             localPlayerId={online.localPlayerId}
             travelSelecting={travelSelecting}
             travelTarget={travelTarget}
+            travelUsePass={travelUsePass}
             onBeginTravel={beginTravel}
             onDeclineTravel={declineTravel}
             onConfirmTravel={confirmTravel}
@@ -687,6 +713,17 @@ export default function App() {
 
         {game.pending?.type === 'maintenance' && (
           <MaintenanceDialog state={game} dispatch={dispatch} />
+        )}
+
+        {(game.pending?.type === 'cardBlock' ||
+          game.pending?.type === 'cardParity' ||
+          game.pending?.type === 'cardDuel') && (
+          <CardChoiceDialog
+            state={game}
+            dispatch={dispatch}
+            online={onlineActive}
+            localPlayerId={online.localPlayerId}
+          />
         )}
 
         {game.pending?.type === 'deficit' &&

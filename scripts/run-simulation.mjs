@@ -51,6 +51,7 @@ function buildableTiles(state) {
       continue
     }
     if (tiles.some((id) => state.mortgaged[id])) continue
+    if ((state.blockedTiles[tile.id] ?? 0) > state.round) continue
 
     const level = state.houses[tile.id] ?? 0
     if (level >= 5) continue
@@ -193,6 +194,41 @@ for (let gameIndex = 0; gameIndex < 200; gameIndex += 1) {
           state = reduce(state, { type: 'TRAVEL', tileId: destination.id })
         } else {
           state = reduce(state, { type: 'TRAVEL_DECLINE' })
+        }
+      } else if (state.pending?.type === 'cardBlock') {
+        const properties = BOARD.filter((tile) => tile.type === 'property')
+        const target =
+          properties[Math.floor(Math.random() * properties.length)]
+        if (target) {
+          state = reduce(state, { type: 'CHOOSE_BLOCK_TILE', tileId: target.id })
+        } else {
+          state = reduce(state, { type: 'DECLARE_BANKRUPTCY' })
+        }
+      } else if (state.pending?.type === 'cardParity') {
+        state = reduce(state, {
+          type: 'CHOOSE_CARD_PARITY',
+          choice: Math.random() < 0.5 ? 'odd' : 'even',
+        })
+      } else if (state.pending?.type === 'cardDuel') {
+        if (state.pending.stage === 'tile') {
+          const empty = BOARD.filter(
+            (tile) => tile.type === 'property' && state.ownership[tile.id] === null,
+          )
+          const target = empty[Math.floor(Math.random() * empty.length)]
+          if (target) {
+            state = reduce(state, { type: 'CHOOSE_DUEL_TILE', tileId: target.id })
+          }
+        } else {
+          const opponents = state.players.filter(
+            (player) => !player.bankrupt && player.id !== state.current,
+          )
+          const opponent = opponents[Math.floor(Math.random() * opponents.length)]
+          if (opponent) {
+            state = reduce(state, {
+              type: 'CHOOSE_DUEL_OPPONENT',
+              opponentId: opponent.id,
+            })
+          }
         }
       } else if (state.pending?.type === 'auction') {
         const auction = state.pending

@@ -10,6 +10,7 @@ export type CelebrationKind =
   | 'release'
   | 'auction'
   | 'travel'
+  | 'chanceEmpty'
   | 'cash'
 
 export interface CelebrationInput {
@@ -36,6 +37,7 @@ const META: Record<CelebrationKind, { kicker: string; foot: string }> = {
   release: { kicker: 'SECURITY RELEASED', foot: '行动已恢复' },
   auction: { kicker: 'AUCTION COMPLETE', foot: '竞拍地产已交割' },
   travel: { kicker: 'TRAVEL DEPARTURE', foot: '下一站，出发' },
+  chanceEmpty: { kicker: 'CHANCE DECK EMPTY', foot: '机会格已全部转为命运格' },
   cash: { kicker: 'CASH OUT', foot: '资金已从账户扣除' },
 }
 
@@ -113,6 +115,18 @@ function CelebrationArt({ kind }: { kind: CelebrationKind }) {
         <line className="celebration-line" x1="34" y1="92" x2="86" y2="92" />
         <path className="celebration-auction-spark" d="M42 40 30 28m48 48 12 12" />
         <circle className="celebration-node" cx="70" cy="86" r="2.6" />
+      </svg>
+    )
+  }
+
+  if (kind === 'chanceEmpty') {
+    return (
+      <svg viewBox="0 0 120 120" aria-hidden>
+        <rect className="celebration-cell" x="24" y="38" width="30" height="42" rx="4" transform="rotate(-12 39 59)" />
+        <rect className="celebration-cell" x="45" y="32" width="30" height="42" rx="4" />
+        <rect className="celebration-cell" x="66" y="38" width="30" height="42" rx="4" transform="rotate(12 81 59)" />
+        <path className="celebration-line" d="M20 94h80" />
+        <circle className="celebration-node" cx="60" cy="20" r="3" />
       </svg>
     )
   }

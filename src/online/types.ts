@@ -35,6 +35,10 @@ export interface TradeOffer {
   requestCash: number
   offerTiles: number[]
   requestTiles: number[]
+  offerTravelPasses?: number
+  requestTravelPasses?: number
+  offerJailCards?: number
+  requestJailCards?: number
 }
 
 export interface TradeProposal {
@@ -43,6 +47,10 @@ export interface TradeProposal {
   requestCash: number
   offerTiles: number[]
   requestTiles: number[]
+  offerTravelPasses?: number
+  requestTravelPasses?: number
+  offerJailCards?: number
+  requestJailCards?: number
 }
 
 export type OnlinePhase =

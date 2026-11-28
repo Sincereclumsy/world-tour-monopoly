@@ -27,7 +27,8 @@ interface Props {
   localPlayerId?: number | null
   travelSelecting: boolean
   travelTarget: number | null
-  onBeginTravel: () => void
+  travelUsePass: boolean
+  onBeginTravel: (usePass: boolean) => void
   onDeclineTravel: () => void
   onConfirmTravel: () => void
   onClearTravelTarget: () => void
@@ -51,6 +52,7 @@ export function CenterPanel({
   localPlayerId = null,
   travelSelecting,
   travelTarget,
+  travelUsePass,
   onBeginTravel,
   onDeclineTravel,
   onConfirmTravel,
@@ -260,6 +262,18 @@ export function CenterPanel({
           >
             掷骰子
           </button>
+          {player.forceRollTwelve && (
+            <span className="doubles-hint">火速前进生效 · 下一次必定 6+6</span>
+          )}
+          {player.fastForwardCards > 0 && !player.forceRollTwelve && (
+            <button
+              className="btn ghost sm"
+              disabled={disabled}
+              onClick={() => dispatch({ type: 'USE_FAST_FORWARD' })}
+            >
+              使用火速前进（{player.fastForwardCards}）
+            </button>
+          )}
           {state.extraRoll && <span className="doubles-hint">双数加成 · 本回合可再掷一次</span>}
           {(canManage || canTrade) && (
             <div className="roll-tools">
@@ -319,6 +333,15 @@ export function CenterPanel({
                 onClick={() => dispatch({ type: 'USE_JAIL_CARD' })}
               >
                 使用出狱卡（{player.jailCards}）
+              </button>
+            )}
+            {player.fastForwardCards > 0 && !player.forceRollTwelve && (
+              <button
+                className="btn ghost sm"
+                disabled={disabled}
+                onClick={() => dispatch({ type: 'USE_FAST_FORWARD' })}
+              >
+                使用火速前进（{player.fastForwardCards}）
               </button>
             )}
           </div>
@@ -424,6 +447,13 @@ export function CenterPanel({
             </span>
           </div>
           <p className="card-draw-text">「{pending.text}」</p>
+          {pending.kind === 'chance' && (
+            <p className="event-note">
+              机会牌库剩余 {state.chanceDeck.length} 张
+              {state.chanceDeck.length === 0 &&
+                '；牌库已空，之后三个机会格都按命运格结算'}
+            </p>
+          )}
           {pending.note && <p className="event-note">{pending.note}</p>}
           {canControl ? (
             <div className="event-actions">
@@ -466,15 +496,24 @@ export function CenterPanel({
             <button
               className="btn primary"
               disabled={disabled || player.cash < TRAVEL_COST}
-              onClick={onBeginTravel}
+              onClick={() => onBeginTravel(false)}
             >
               支付 {money(TRAVEL_COST)} 旅游
             </button>
+            {player.travelPasses > 0 && (
+              <button
+                className="btn primary"
+                disabled={disabled}
+                onClick={() => onBeginTravel(true)}
+              >
+                使用免费旅游卡（{player.travelPasses}）
+              </button>
+            )}
             <button className="btn ghost" disabled={disabled} onClick={onDeclineTravel}>
               放弃，留在原地
             </button>
           </div>
-          {player.cash < TRAVEL_COST && (
+          {player.cash < TRAVEL_COST && player.travelPasses === 0 && (
             <p className="event-note">现金不足 {money(TRAVEL_COST)}，只能放弃旅游。</p>
           )}
         </div>
@@ -494,7 +533,8 @@ export function CenterPanel({
           </p>
           {travelTarget !== null ? (
             <p className="card-draw-text">
-              前往「{BOARD[travelTarget].name}」，确认后支付 {money(TRAVEL_COST)}。
+              前往「{BOARD[travelTarget].name}」，确认后
+              {travelUsePass ? '消耗 1 张免费旅游卡。' : `支付 ${money(TRAVEL_COST)}。`}
             </p>
           ) : (
             <p className="card-draw-text">点击棋盘目的地</p>
@@ -519,10 +559,18 @@ export function CenterPanel({
           <div className="event-actions">
             <button
               className="btn primary"
-              disabled={disabled || travelTarget === null || player.cash < TRAVEL_COST}
+              disabled={
+                disabled ||
+                travelTarget === null ||
+                (travelUsePass
+                  ? player.travelPasses <= 0
+                  : player.cash < TRAVEL_COST)
+              }
               onClick={onConfirmTravel}
             >
-              确认前往（{money(TRAVEL_COST)}）
+              {travelUsePass
+                ? '确认前往（免费旅游卡）'
+                : `确认前往（${money(TRAVEL_COST)}）`}
             </button>
             <button
               className="btn ghost"

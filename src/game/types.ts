@@ -39,6 +39,9 @@ export interface Player {
   inJail: boolean
   jailTurns: number
   jailCards: number
+  travelPasses: number
+  fastForwardCards: number
+  forceRollTwelve: boolean
   bankrupt: boolean
   tradeBonusRound: number
   forcedBuysUsed: number
@@ -113,8 +116,19 @@ export type Pending =
       activeIds: number[]
       turnId: number
       step: number
+      special?: boolean
     }
   | { type: 'travel'; tileId: number; note: string }
+  | { type: 'cardBlock'; cardId: string; text: string; note: string }
+  | { type: 'cardParity'; cardId: string; text: string; note: string }
+  | {
+      type: 'cardDuel'
+      cardId: string
+      text: string
+      note: string
+      stage: 'tile' | 'opponent'
+      tileId?: number
+    }
   | { type: 'maintenance'; round: number; fees: MaintenanceFee[] }
   | {
       type: 'deficit'
@@ -139,6 +153,10 @@ export interface GameState {
   mortgaged: Record<number, boolean>
   rentShares: Partial<Record<GroupId, RentShare>>
   rentImmunities: RentImmunity[]
+  chanceDeck: string[]
+  blockedTiles: Record<number, number>
+  doubleLossArmed: boolean
+  doubleGainArmed: boolean
   wealthRanking: WealthEntry[]
   cooperation: Cooperation | null
   cooperationInvite: CooperationInvite | null
@@ -159,6 +177,11 @@ export type Action =
   | { type: 'PAY_BAIL' }
   | { type: 'USE_JAIL_CARD' }
   | { type: 'RESOLVE_CARD' }
+  | { type: 'CHOOSE_BLOCK_TILE'; tileId: number }
+  | { type: 'CHOOSE_CARD_PARITY'; choice: 'odd' | 'even' }
+  | { type: 'CHOOSE_DUEL_TILE'; tileId: number }
+  | { type: 'CHOOSE_DUEL_OPPONENT'; opponentId: number }
+  | { type: 'USE_FAST_FORWARD' }
   | { type: 'BUILD'; tileId: number }
   | { type: 'SELL_HOUSE'; tileId: number }
   | { type: 'MORTGAGE'; tileId: number }
@@ -170,11 +193,15 @@ export type Action =
       requestCash: number
       offerTiles: number[]
       requestTiles: number[]
+      offerTravelPasses?: number
+      requestTravelPasses?: number
+      offerJailCards?: number
+      requestJailCards?: number
     }
   | { type: 'BID'; bidderId?: number; increment?: number }
   | { type: 'AUCTION_PASS'; bidderId?: number }
   | { type: 'FORCE_BUY'; tileId: number }
-  | { type: 'TRAVEL'; tileId: number }
+  | { type: 'TRAVEL'; tileId: number; usePass?: boolean }
   | { type: 'TRAVEL_DECLINE' }
   | { type: 'CONFIRM_MAINTENANCE' }
   | { type: 'SETTLE_DEFICIT' }

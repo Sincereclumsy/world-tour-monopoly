@@ -572,6 +572,10 @@ export function useOnlineRoom(
         to.bankrupt ||
         pending.offerCash > Math.max(0, from.cash) ||
         pending.requestCash > to.cash ||
+        (pending.offerTravelPasses ?? 0) > from.travelPasses ||
+        (pending.requestTravelPasses ?? 0) > to.travelPasses ||
+        (pending.offerJailCards ?? 0) > from.jailCards ||
+        (pending.requestJailCards ?? 0) > to.jailCards ||
         pending.offerTiles.some((id) => game.ownership[id] !== from.id) ||
         pending.requestTiles.some((id) => game.ownership[id] !== to.id) ||
         pending.offerTiles.some((id) => pending.requestTiles.includes(id))
@@ -588,11 +592,23 @@ export function useOnlineRoom(
         requestCash: pending.requestCash,
         offerTiles: pending.offerTiles,
         requestTiles: pending.requestTiles,
+        offerTravelPasses: pending.offerTravelPasses ?? 0,
+        requestTravelPasses: pending.requestTravelPasses ?? 0,
+        offerJailCards: pending.offerJailCards ?? 0,
+        requestJailCards: pending.requestJailCards ?? 0,
       })
 
       const applied =
         next.players[pending.fromId].cash !== game.players[pending.fromId].cash ||
         next.players[pending.toId].cash !== game.players[pending.toId].cash ||
+        next.players[pending.fromId].travelPasses !==
+          game.players[pending.fromId].travelPasses ||
+        next.players[pending.toId].travelPasses !==
+          game.players[pending.toId].travelPasses ||
+        next.players[pending.fromId].jailCards !==
+          game.players[pending.fromId].jailCards ||
+        next.players[pending.toId].jailCards !==
+          game.players[pending.toId].jailCards ||
         pending.offerTiles.some(
           (id) => next.ownership[id] !== game.ownership[id],
         ) ||
@@ -811,6 +827,22 @@ export function useOnlineRoom(
           ),
           offerTiles: [...new Set(message.proposal.offerTiles)],
           requestTiles: [...new Set(message.proposal.requestTiles)],
+          offerTravelPasses: Math.max(
+            0,
+            Math.floor(Number(message.proposal.offerTravelPasses) || 0),
+          ),
+          requestTravelPasses: Math.max(
+            0,
+            Math.floor(Number(message.proposal.requestTravelPasses) || 0),
+          ),
+          offerJailCards: Math.max(
+            0,
+            Math.floor(Number(message.proposal.offerJailCards) || 0),
+          ),
+          requestJailCards: Math.max(
+            0,
+            Math.floor(Number(message.proposal.requestJailCards) || 0),
+          ),
         })
         return
       }
@@ -1384,6 +1416,22 @@ export function useOnlineRoom(
           ),
           offerTiles: [...new Set(proposal.offerTiles)],
           requestTiles: [...new Set(proposal.requestTiles)],
+          offerTravelPasses: Math.max(
+            0,
+            Math.floor(Number(proposal.offerTravelPasses) || 0),
+          ),
+          requestTravelPasses: Math.max(
+            0,
+            Math.floor(Number(proposal.requestTravelPasses) || 0),
+          ),
+          offerJailCards: Math.max(
+            0,
+            Math.floor(Number(proposal.offerJailCards) || 0),
+          ),
+          requestJailCards: Math.max(
+            0,
+            Math.floor(Number(proposal.requestJailCards) || 0),
+          ),
         })
         return
       }
@@ -1402,6 +1450,22 @@ export function useOnlineRoom(
             ),
             offerTiles: [...new Set(proposal.offerTiles)],
             requestTiles: [...new Set(proposal.requestTiles)],
+            offerTravelPasses: Math.max(
+              0,
+              Math.floor(Number(proposal.offerTravelPasses) || 0),
+            ),
+            requestTravelPasses: Math.max(
+              0,
+              Math.floor(Number(proposal.requestTravelPasses) || 0),
+            ),
+            offerJailCards: Math.max(
+              0,
+              Math.floor(Number(proposal.offerJailCards) || 0),
+            ),
+            requestJailCards: Math.max(
+              0,
+              Math.floor(Number(proposal.requestJailCards) || 0),
+            ),
           })
         }
         guest.conn.send({

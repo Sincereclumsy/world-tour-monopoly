@@ -249,6 +249,17 @@ export function SidePanel({
               ? ` 下次第 ${String(nextTax).padStart(2, '0')} 回合`
               : ' 本局已结束'}
           </span>
+          <span className="chance-deck-line">
+            机会牌库 {state.chanceDeck.length} 张
+            {state.chanceDeck.length === 0 && ' · 已耗尽，机会格转为命运'}
+          </span>
+          {(state.doubleLossArmed || state.doubleGainArmed) && (
+            <span className="global-effect-line">
+              {state.doubleLossArmed && '雪上加霜：下次支出翻倍'}
+              {state.doubleLossArmed && state.doubleGainArmed && ' · '}
+              {state.doubleGainArmed && '泡沫经济：下次收益翻倍'}
+            </span>
+          )}
           <span className="wealth-hint">现金公开 · 地产估值隐藏</span>
         </div>
         <div className="side-actions">

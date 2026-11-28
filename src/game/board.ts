@@ -163,7 +163,7 @@ export const BOARD: TileDef[] = [
   { id: 19, type: 'property', name: '北京', en: 'BEIJING', group: 'china', price: 220, rent: 22 },
   { id: 20, type: 'travel', name: '旅游' },
   { id: 21, type: 'property', name: '上海', en: 'SHANGHAI', group: 'china', price: 220, rent: 22 },
-  { id: 22, type: 'chance', name: '机会' },
+  { id: 22, type: 'chest', name: '命运' },
   { id: 23, type: 'property', name: '香港', en: 'HONG KONG', group: 'china', price: 240, rent: 24 },
   { id: 24, type: 'property', name: '巴黎', en: 'PARIS', group: 'france', price: 260, rent: 26 },
   { id: 25, type: 'chest', name: '命运' },

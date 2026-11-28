@@ -59,6 +59,7 @@ export function TilePreview({ state, tileId, style }: Props) {
   )
   const allyRent = Math.round(baseRentValue * 0.5)
   const externalRent = Math.round(baseRentValue * COOPERATION_RENT_MULTIPLIER)
+  const blocked = (state.blockedTiles[tile.id] ?? 0) > state.round
   const hasRentShare = Boolean(
     owner &&
       tile.group &&
@@ -127,6 +128,7 @@ export function TilePreview({ state, tileId, style }: Props) {
                   ? '集齐同国 · 租金翻倍'
                   : '未集齐同国'}
             {hasRentShare ? ' · 含垄断分红' : ''}
+            {blocked ? ' · 封锁中' : ''}
           </div>
         </>
       ) : (

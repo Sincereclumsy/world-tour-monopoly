@@ -12,6 +12,7 @@ interface Props {
   owner: Player | null
   houses: number
   mortgaged: boolean
+  blocked?: boolean
   chips: Player[]
   currentId: number
   travelSelecting?: boolean
@@ -42,6 +43,7 @@ export function Tile({
   owner,
   houses,
   mortgaged,
+  blocked = false,
   chips,
   currentId,
   travelSelecting = false,
@@ -110,7 +112,7 @@ export function Tile({
     <div
       className={`tile side-${side} tile-${tile.type} ${owner ? 'is-owned' : ''} ${
         mortgaged ? 'is-mortgaged' : ''
-      } ${canPickTravel ? 'is-travel-target' : ''} ${
+      } ${blocked ? 'is-blocked' : ''} ${canPickTravel ? 'is-travel-target' : ''} ${
         canPickTravel && travelTarget ? 'is-travel-picked' : ''
       } ${inspectable ? 'is-inspectable' : ''}`}
       style={tileStyle}
@@ -222,6 +224,7 @@ export function Tile({
       )}
 
       {mortgaged && <span className="mortgage-tag">抵押</span>}
+      {blocked && <span className="blocked-tag">封锁</span>}
 
       {owner && (
         <span

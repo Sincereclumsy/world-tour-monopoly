@@ -116,7 +116,9 @@ export function AcquirePanel({ state, player, dispatch, onNotify, onClose }: Pro
                 const bankCut = price - compensation
                 const houses = state.houses[tile.id] ?? 0
                 const mortgaged = state.mortgaged[tile.id]
-                const affordable = remaining > 0 && player.cash >= price
+                const blocked = (state.blockedTiles[tile.id] ?? 0) > state.round
+                const affordable =
+                  remaining > 0 && player.cash >= price && !blocked
 
                 return (
                   <div className="acquire-row" key={tile.id}>
@@ -132,6 +134,7 @@ export function AcquirePanel({ state, player, dispatch, onNotify, onClose }: Pro
                         <span>{tile.name}</span>
                         <span className="manager-en">{tile.en}</span>
                         {mortgaged && <span className="mortgage-tag inline">抵押</span>}
+                        {blocked && <span className="mortgage-tag inline">封锁</span>}
                       </div>
                       <div className="acquire-meta">
                         {group?.name ?? '世界城市'} · 地价 {money(tile.price ?? 0)}

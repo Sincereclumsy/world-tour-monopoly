@@ -37,6 +37,7 @@ export function AuctionPanel({
   const group = tile.group ? GROUP_INFO[tile.group] : null
   const bidder = state.players[pending.turnId]
   const canAct = !online || localPlayerId === bidder?.id
+  const increments = pending.special ? [50] : INCREMENTS
   const highBidder =
     pending.highBidder !== null ? state.players[pending.highBidder] : null
 
@@ -154,19 +155,30 @@ export function AuctionPanel({
 
   const urgent = remaining <= 3000
   const seconds = Math.max(0, Math.ceil(remaining / 1000))
-  const canAnyBid = INCREMENTS.some((increment) => bidder.cash >= pending.highBid + increment)
+  const canAnyBid = increments.some((increment) => bidder.cash >= pending.highBid + increment)
 
   return (
-    <div className="manager-overlay auction-overlay" role="dialog" aria-modal="true" aria-label="地产拍卖">
+    <div
+      className="manager-overlay auction-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label={pending.special ? '拍卖决斗' : '地产拍卖'}
+    >
       <div
         className="manager-panel auction-panel"
         style={{ borderTopColor: group?.color ?? 'var(--cyan)' }}
       >
         <header className="auction-head">
           <div>
-            <span className="side-kicker">PROPERTY AUCTION</span>
-            <h2>公开拍卖</h2>
-            <p className="auction-sub">最高出价者获得地产 · 全部放弃则流拍</p>
+            <span className="side-kicker">
+              {pending.special ? 'AUCTION DUEL' : 'PROPERTY AUCTION'}
+            </span>
+            <h2>{pending.special ? '拍卖决斗' : '公开拍卖'}</h2>
+            <p className="auction-sub">
+              {pending.special
+                ? '仅限两名玩家 · 每次只能加价 $50'
+                : '最高出价者获得地产 · 全部放弃则流拍'}
+            </p>
           </div>
         </header>
 
@@ -262,7 +274,7 @@ export function AuctionPanel({
               </div>
 
               <div className="auction-bid-grid">
-                {INCREMENTS.map((increment) => {
+                {increments.map((increment) => {
                   const target = pending.highBid + increment
                   return (
                     <button

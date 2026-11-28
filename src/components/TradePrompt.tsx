@@ -19,14 +19,31 @@ export function TradePrompt({ state, offer, onAccept, onDecline }: Props) {
   const to = state.players[offer.toId]
   if (!from || !to) return null
 
-  const summarize = (cash: number, tiles: number[]) => {
+  const summarize = (
+    cash: number,
+    tiles: number[],
+    travelPasses = 0,
+    jailCards = 0,
+  ) => {
     const names = tiles.map((id) => BOARD[id]?.name).filter(Boolean)
     if (cash > 0) names.push(money(cash))
+    if (travelPasses > 0) names.push(`免费旅游卡×${travelPasses}`)
+    if (jailCards > 0) names.push(`出狱卡×${jailCards}`)
     return names.length > 0 ? names.join(' + ') : '无'
   }
 
-  const fromGives = summarize(offer.offerCash, offer.offerTiles)
-  const toGives = summarize(offer.requestCash, offer.requestTiles)
+  const fromGives = summarize(
+    offer.offerCash,
+    offer.offerTiles,
+    offer.offerTravelPasses,
+    offer.offerJailCards,
+  )
+  const toGives = summarize(
+    offer.requestCash,
+    offer.requestTiles,
+    offer.requestTravelPasses,
+    offer.requestJailCards,
+  )
   const highlight: Record<number, string> = {}
   for (const id of offer.offerTiles) highlight[id] = '#2F7A76'
   for (const id of offer.requestTiles) highlight[id] = '#D95D4E'

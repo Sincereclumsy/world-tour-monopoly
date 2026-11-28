@@ -45,6 +45,10 @@ export function TradePanel({
   const [requestCash, setRequestCash] = useState(0)
   const [offerTiles, setOfferTiles] = useState<number[]>([])
   const [requestTiles, setRequestTiles] = useState<number[]>([])
+  const [offerTravelPasses, setOfferTravelPasses] = useState(0)
+  const [requestTravelPasses, setRequestTravelPasses] = useState(0)
+  const [offerJailCards, setOfferJailCards] = useState(0)
+  const [requestJailCards, setRequestJailCards] = useState(0)
   const [stage, setStage] = useState<'build' | 'confirm'>('build')
   const [proposer, setProposer] = useState<'me' | 'partner'>('me')
   const submitted = useRef(false)
@@ -56,6 +60,10 @@ export function TradePanel({
     setRequestCash(0)
     setOfferTiles([])
     setRequestTiles([])
+    setOfferTravelPasses(0)
+    setRequestTravelPasses(0)
+    setOfferJailCards(0)
+    setRequestJailCards(0)
     setStage('build')
     setProposer('me')
   }
@@ -99,8 +107,23 @@ export function TradePanel({
     return parts.length > 0 ? parts.join(' + ') : '无'
   }
 
-  const offerSummary = summarize(offerCash, offerTiles)
-  const requestSummary = summarize(requestCash, requestTiles)
+  const summarizeCards = (
+    travelPasses: number,
+    jailCards: number,
+  ) => {
+    const parts: string[] = []
+    if (travelPasses > 0) parts.push(`免费旅游卡×${travelPasses}`)
+    if (jailCards > 0) parts.push(`出狱卡×${jailCards}`)
+    return parts.join(' + ')
+  }
+  const offerCardSummary = summarizeCards(offerTravelPasses, offerJailCards)
+  const requestCardSummary = summarizeCards(requestTravelPasses, requestJailCards)
+  const offerSummary = [summarize(offerCash, offerTiles), offerCardSummary]
+    .filter((part) => part && part !== '无')
+    .join(' + ') || '无'
+  const requestSummary = [summarize(requestCash, requestTiles), requestCardSummary]
+    .filter((part) => part && part !== '无')
+    .join(' + ') || '无'
   const mapHighlight: Record<number, string> = {}
   for (const id of offerTiles) mapHighlight[id] = '#2F7A76'
   for (const id of requestTiles) mapHighlight[id] = '#D95D4E'
@@ -108,7 +131,11 @@ export function TradePanel({
     offerCash > 0 ||
     requestCash > 0 ||
     offerTiles.length > 0 ||
-    requestTiles.length > 0
+    requestTiles.length > 0 ||
+    offerTravelPasses > 0 ||
+    requestTravelPasses > 0 ||
+    offerJailCards > 0 ||
+    requestJailCards > 0
 
   const playerBonusEligible = player.tradeBonusRound !== state.round
   const partnerBonusEligible = Boolean(partner && partner.tradeBonusRound !== state.round)
@@ -210,6 +237,10 @@ export function TradePanel({
         requestCash,
         offerTiles,
         requestTiles,
+        offerTravelPasses,
+        requestTravelPasses,
+        offerJailCards,
+        requestJailCards,
       })
       onClose()
       return
@@ -228,6 +259,10 @@ export function TradePanel({
       requestCash,
       offerTiles,
       requestTiles,
+      offerTravelPasses,
+      requestTravelPasses,
+      offerJailCards,
+      requestJailCards,
     })
     onClose()
   }
@@ -340,6 +375,28 @@ export function TradePanel({
                       onChange={cashChange(setOfferCash, Math.max(0, player.cash))}
                     />
                   </label>
+                  <div className="trade-special-counts">
+                    <label className="trade-cash">
+                      免费旅游卡（{player.travelPasses}）
+                      <input
+                        type="number"
+                        min={0}
+                        max={player.travelPasses}
+                        value={offerTravelPasses}
+                        onChange={cashChange(setOfferTravelPasses, player.travelPasses)}
+                      />
+                    </label>
+                    <label className="trade-cash">
+                      出狱卡（{player.jailCards}）
+                      <input
+                        type="number"
+                        min={0}
+                        max={player.jailCards}
+                        value={offerJailCards}
+                        onChange={cashChange(setOfferJailCards, player.jailCards)}
+                      />
+                    </label>
+                  </div>
                   <div className="trade-list">
                     {myTiles.length === 0 && <span className="trade-empty">尚无地产</span>}
                     {myTiles.map((tile) =>
@@ -362,6 +419,28 @@ export function TradePanel({
                       onChange={cashChange(setRequestCash, partner.cash)}
                     />
                   </label>
+                  <div className="trade-special-counts">
+                    <label className="trade-cash">
+                      免费旅游卡（{partner.travelPasses}）
+                      <input
+                        type="number"
+                        min={0}
+                        max={partner.travelPasses}
+                        value={requestTravelPasses}
+                        onChange={cashChange(setRequestTravelPasses, partner.travelPasses)}
+                      />
+                    </label>
+                    <label className="trade-cash">
+                      出狱卡（{partner.jailCards}）
+                      <input
+                        type="number"
+                        min={0}
+                        max={partner.jailCards}
+                        value={requestJailCards}
+                        onChange={cashChange(setRequestJailCards, partner.jailCards)}
+                      />
+                    </label>
+                  </div>
                   <div className="trade-list">
                     {partnerTiles.length === 0 && <span className="trade-empty">对方尚无地产</span>}
                     {partnerTiles.map((tile) =>

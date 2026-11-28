@@ -4056,3 +4056,153 @@ input:focus-visible {
     text-align: center;
   }
 }
+
+.chance-deck-line {
+  display: block;
+  margin-top: 3px;
+  color: #8c8572;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.03em;
+}
+
+/* ------------------------------ card choices ----------------------------- */
+
+.card-choice-overlay {
+  z-index: 78;
+}
+
+.card-choice-panel {
+  width: min(560px, 94vw);
+  border-top: 4px solid var(--mustard);
+}
+
+.card-choice-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: min(48vh, 360px);
+  overflow-y: auto;
+  padding-right: 3px;
+}
+
+.card-choice-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid #ded0b8;
+  border-radius: 9px;
+  background: #fffaf0;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.card-choice-row:hover {
+  border-color: var(--teal);
+  background: #f8f2e5;
+}
+
+.card-choice-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+}
+
+.card-choice-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.card-choice-meta {
+  flex: 0 0 auto;
+  color: #8c816c;
+  font-family: var(--mono);
+  font-size: 8.5px;
+  text-align: right;
+}
+
+.card-parity-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.card-parity-actions .btn {
+  flex: 1;
+}
+
+@media (max-width: 620px) {
+  .card-parity-actions {
+    flex-direction: column;
+  }
+
+  .card-choice-meta {
+    max-width: 45%;
+    white-space: normal;
+  }
+}
+
+.tile.is-blocked::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(200, 95, 90, 0.12) 0 5px,
+      rgba(200, 95, 90, 0.02) 5px 10px
+    );
+}
+
+.blocked-tag {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  z-index: 7;
+  padding: 1px 4px;
+  border-radius: 2px;
+  background: var(--coral);
+  color: #fffaf0;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transform: translateX(-50%);
+}
+
+.trade-special-counts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.trade-special-counts .trade-cash {
+  margin-bottom: 0;
+}
+
+.chance-deck-line,
+.global-effect-line {
+  display: block;
+  margin-top: 3px;
+  color: #8c8572;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.03em;
+}
+
+.global-effect-line {
+  color: var(--coral-deep);
+}

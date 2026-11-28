@@ -137,16 +137,21 @@ export function Board({
           const owner =
             ownerId != null && !state.players[ownerId].bankrupt ? state.players[ownerId] : null
           const chips = state.players.filter((p) => !p.bankrupt && display[p.id] === tile.id)
+          const renderTile =
+            tile.type === 'chance' && state.chanceDeck.length === 0
+              ? { ...tile, type: 'chest' as const, name: '命运' }
+              : tile
 
           return (
             <Tile
               key={tile.id}
-              tile={tile}
+              tile={renderTile}
               side={side}
               style={{ gridRow: row, gridColumn: col }}
               owner={owner}
               houses={state.houses[tile.id] ?? 0}
               mortgaged={state.mortgaged[tile.id] ?? false}
+              blocked={(state.blockedTiles[tile.id] ?? 0) > state.round}
               chips={chips}
               currentId={currentId}
               travelSelecting={travelSelecting}

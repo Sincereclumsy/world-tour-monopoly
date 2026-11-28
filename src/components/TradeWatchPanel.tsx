@@ -14,9 +14,16 @@ const money = (value: number) =>
     ? `-$${Math.abs(value).toLocaleString('en-US')}`
     : `$${value.toLocaleString('en-US')}`
 
-function summarize(cash: number, tiles: number[]) {
+function summarize(
+  cash: number,
+  tiles: number[],
+  travelPasses = 0,
+  jailCards = 0,
+) {
   const names = tiles.map((id) => BOARD[id]?.name).filter(Boolean)
   if (cash > 0) names.push(money(cash))
+  if (travelPasses > 0) names.push(`免费旅游卡×${travelPasses}`)
+  if (jailCards > 0) names.push(`出狱卡×${jailCards}`)
   return names.length > 0 ? names.join(' + ') : '无'
 }
 
@@ -76,11 +83,25 @@ export function TradeWatchPanel({ state, offer, localPlayerId = null }: Props) {
             <div className="trade-summary">
               <div>
                 <span>{from.name} 给出</span>
-                <strong>{summarize(offer.offerCash, offer.offerTiles)}</strong>
+                <strong>
+                  {summarize(
+                    offer.offerCash,
+                    offer.offerTiles,
+                    offer.offerTravelPasses,
+                    offer.offerJailCards,
+                  )}
+                </strong>
               </div>
               <div>
                 <span>{to.name} 给出</span>
-                <strong>{summarize(offer.requestCash, offer.requestTiles)}</strong>
+                <strong>
+                  {summarize(
+                    offer.requestCash,
+                    offer.requestTiles,
+                    offer.requestTravelPasses,
+                    offer.requestJailCards,
+                  )}
+                </strong>
               </div>
             </div>
 
