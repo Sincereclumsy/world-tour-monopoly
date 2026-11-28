@@ -23,8 +23,9 @@ import {
   buildCost,
   forcedBuyMultiplier,
   forcedBuyPrice,
-  houseCost,
+  houseInvestment,
   mortgageValue,
+  sellHouseValue,
 } from './board'
 import { drawCard, findCard, type CardDef } from './cards'
 import type {
@@ -107,7 +108,7 @@ export function netWorth(state: GameState, playerId: number): number {
     const id = Number(tileId)
     const tile = BOARD[id]
     total += tile.price ?? 0
-    total += houseCost(tile) * (state.houses[id] ?? 0)
+    total += houseInvestment(tile, state.houses[id] ?? 0)
   }
   return total
 }
@@ -452,7 +453,7 @@ function doBuild(s: GameState, tileId: number): GameState {
   if (houses > minHouses) return s
 
   const partnerOwned = ownerId !== p.id
-  const cost = buildCost(tile, partnerOwned)
+  const cost = buildCost(tile, partnerOwned, houses)
   if (p.cash < cost) return s
 
   p.cash -= cost
@@ -483,7 +484,7 @@ function doSellHouse(s: GameState, tileId: number): GameState {
   const maxHouses = Math.max(...GROUP_TILES[tile.group].map((id) => s.houses[id] ?? 0))
   if (houses < maxHouses) return s
 
-  const value = Math.floor(houseCost(tile) / 2)
+  const value = sellHouseValue(tile, houses)
   p.cash += value
   s.houses[tile.id] = houses - 1
   addLog(s, `${p.name} 卖掉了「${tile.name}」的一处建筑，获得 $${value}。`)
@@ -1312,7 +1313,7 @@ function liquidateAssets(s: GameState, from: Player, target: number) {
     const withHouse = owned.find((tile) => (s.houses[tile.id] ?? 0) > 0)
     if (!withHouse) break
 
-    const value = Math.floor(houseCost(withHouse) / 2)
+    const value = sellHouseValue(withHouse, s.houses[withHouse.id] ?? 0)
     from.cash += value
     s.houses[withHouse.id] = (s.houses[withHouse.id] ?? 0) - 1
     addLog(s, `${from.name} 被迫变卖「${withHouse.name}」的一处建筑，获得 $${value}。`)

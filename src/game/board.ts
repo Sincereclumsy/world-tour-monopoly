@@ -9,6 +9,8 @@ export const JAIL_POS = 10
 export const MAX_ROUNDS = 30
 export const HOTEL_LEVEL = 5
 export const HOUSE_RENT_MULTIPLIER = [1, 3, 5, 8, 11, 15]
+/** 第 1–5 栋建筑依次按基础建房费的 1 / 1.5 / 2 / 2.5 / 3 倍计价。 */
+export const HOUSE_COST_MULTIPLIER = [1, 1.5, 2, 2.5, 3]
 export const MONOPOLY_DIVIDEND_PERCENT = 20
 export const RENT_IMMUNITY_ROUNDS = 2
 export const RENT_REDUCTION = 5
@@ -32,13 +34,39 @@ export function baseRent(tile: TileDef): number {
   return Math.max(0, (tile.rent ?? 0) - RENT_REDUCTION)
 }
 
-export function houseCost(tile: TileDef): number {
+/** 第 1 栋房屋的基础造价（地价的 50%）。 */
+export function baseHouseCost(tile: TileDef): number {
   return Math.round((tile.price ?? 0) * 0.5)
 }
 
-/** 建造费用：自己的城市原价，盟友的城市在联合阵线期间打 85 折。 */
-export function buildCost(tile: TileDef, partnerOwned: boolean): number {
-  const base = houseCost(tile)
+/** 第 level 栋建筑（1–5，5 为旅馆）的建造费。 */
+export function houseCostAt(tile: TileDef, level: number): number {
+  const index = Math.min(Math.max(level, 1), HOUSE_COST_MULTIPLIER.length) - 1
+  return Math.round(baseHouseCost(tile) * HOUSE_COST_MULTIPLIER[index])
+}
+
+/** 当前已建 houses 栋建筑的累计投入，用于资产估值和交易预览。 */
+export function houseInvestment(tile: TileDef, houses: number): number {
+  let total = 0
+  for (let level = 1; level <= Math.min(houses, HOTEL_LEVEL); level += 1) {
+    total += houseCostAt(tile, level)
+  }
+  return total
+}
+
+/** 卖出当前最高一栋建筑返还的现金（建造费的一半）。 */
+export function sellHouseValue(tile: TileDef, houses: number): number {
+  if (houses <= 0) return 0
+  return Math.floor(houseCostAt(tile, houses) / 2)
+}
+
+/** 从 houses 栋升级到下一栋的费用：自己的城市原价，盟友城市打 85 折。 */
+export function buildCost(
+  tile: TileDef,
+  partnerOwned: boolean,
+  houses = 0,
+): number {
+  const base = houseCostAt(tile, houses + 1)
   return partnerOwned ? Math.round(base * COOPERATION_BUILD_DISCOUNT) : base
 }
 

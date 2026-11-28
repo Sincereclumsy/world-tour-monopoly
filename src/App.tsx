@@ -408,9 +408,9 @@ export default function App() {
         subtitle: partnerBuild
           ? `${actor.name} 为 ${owner.name} 代建`
           : `${actor.name} · ${levelText}`,
-        detail: `${info?.name ?? ''} · 支付 ${money(buildCost(tile, partnerBuild))}${
-          partnerBuild ? ' · 联合代建 85%' : ''
-        }`,
+        detail: `${info?.name ?? ''} · 支付 ${money(
+          buildCost(tile, partnerBuild, game.houses[action.tileId] ?? 0),
+        )}${partnerBuild ? ' · 联合代建 85%' : ''}`,
         accent: info?.color ?? actor.color,
         playerColor: actor.color,
       })

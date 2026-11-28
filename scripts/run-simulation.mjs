@@ -58,7 +58,7 @@ function buildableTiles(state) {
     const minLevel = Math.min(...tiles.map((id) => state.houses[id] ?? 0))
     if (level > minLevel) continue
 
-    const cost = buildCost(tile, partnerOwned)
+    const cost = buildCost(tile, partnerOwned, level)
     if (player.cash < cost + 180) continue
 
     result.push(tile.id)
@@ -80,12 +80,24 @@ let coalitionBuilds = 0
 let gamesWithCoalition = 0
 const winners = new Map()
 const reasons = new Map()
+const byPlayerCount = new Map()
 
 for (let gameIndex = 0; gameIndex < 200; gameIndex += 1) {
   const count = 2 + (gameIndex % 3)
   let state = createGame(NAMES.slice(0, count), COLORS.slice(0, count))
   let steps = 0
   let gameHadCoalition = false
+
+  const countStats = byPlayerCount.get(count) ?? {
+    games: 0,
+    rounds: 0,
+    turns: 0,
+    steps: 0,
+    bankruptcies: 0,
+    roundsEnd: 0,
+    lastStanding: 0,
+  }
+  byPlayerCount.set(count, countStats)
 
   while (state.phase !== 'gameover' && steps < 6000) {
     steps += 1
@@ -266,6 +278,14 @@ for (let gameIndex = 0; gameIndex < 200; gameIndex += 1) {
     console.log(`timeout game ${gameIndex}, steps=${steps}, phase=${state.phase}`)
   }
 
+  countStats.games += 1
+  countStats.rounds += state.round
+  countStats.turns += state.turnCount
+  countStats.steps += steps
+  countStats.bankruptcies += state.players.filter((p) => p.bankrupt).length
+  if (state.endReason === 'rounds') countStats.roundsEnd += 1
+  else countStats.lastStanding += 1
+
   if (gameHadCoalition) gamesWithCoalition += 1
   totalSteps += steps
   maxSteps = Math.max(maxSteps, steps)
@@ -279,6 +299,22 @@ console.log({
   maxSteps,
   avgBankruptcies: (bankruptcies / 200).toFixed(2),
   reasons: Object.fromEntries(reasons),
+  byPlayerCount: Object.fromEntries(
+    [...byPlayerCount.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([players, stats]) => [
+        players,
+        {
+          games: stats.games,
+          avgRounds: (stats.rounds / stats.games).toFixed(1),
+          avgTurns: (stats.turns / stats.games).toFixed(1),
+          avgSteps: Math.round(stats.steps / stats.games),
+          avgBankruptcies: (stats.bankruptcies / stats.games).toFixed(2),
+          roundsEnd: stats.roundsEnd,
+          lastStanding: stats.lastStanding,
+        },
+      ]),
+  ),
   cooperation: {
     invitesSeen,
     formed: coalitionsFormed,

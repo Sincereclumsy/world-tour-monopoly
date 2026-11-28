@@ -7,7 +7,7 @@ import {
   MONOPOLY_DIVIDEND_PERCENT,
   RENT_IMMUNITY_ROUNDS,
   TRADE_BONUS,
-  houseCost,
+  houseInvestment,
 } from '../game/board'
 import { playTradeProposal } from '../sound'
 import type { TradeProposal } from '../online/types'
@@ -124,7 +124,7 @@ export function TradePanel({
       if (tile.type !== 'property') continue
       if (afterOwner(tile.id) !== playerId) continue
       total += tile.price ?? 0
-      total += houseCost(tile) * (state.houses[tile.id] ?? 0)
+      total += houseInvestment(tile, state.houses[tile.id] ?? 0)
     }
     return total
   }

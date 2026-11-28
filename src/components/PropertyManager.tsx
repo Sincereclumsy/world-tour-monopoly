@@ -4,10 +4,11 @@ import {
   GROUP_ORDER,
   GROUP_TILES,
   HOTEL_LEVEL,
+  HOUSE_COST_MULTIPLIER,
   baseRent,
   buildCost,
-  houseCost,
   mortgageValue,
+  sellHouseValue,
 } from '../game/board'
 import type { Action, GameState, Player } from '../game/types'
 import type { ToastInput } from './Toast'
@@ -80,6 +81,7 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
         <div className="manager-body">
           <p className="manager-tip">
             集齐同国全部城市后可建造。同组房屋需要均衡建造；抵押前必须清空同组建筑。
+            建房成本随栋数递增，第 1–5 栋分别为基础价的 {HOUSE_COST_MULTIPLIER.join(' / ')} 倍。
             联合阵线期间，两人的城市可以合并计算集齐；为盟友城市代建只支付 85% 费用。
           </p>
 
@@ -115,9 +117,8 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
                   const partnerOwned = partner !== null && ownerId === partner.id
                   const mortgaged = state.mortgaged[tile.id]
 
-                  const normalCost = houseCost(tile)
-                  const cost = buildCost(tile, partnerOwned)
-                  const sellValue = Math.floor(normalCost / 2)
+                  const cost = buildCost(tile, partnerOwned, level)
+                  const sellValue = sellHouseValue(tile, level)
                   const mortValue = mortgageValue(tile)
                   const redeemCost = Math.ceil(mortValue * 1.1)
 
@@ -142,7 +143,7 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
                   const buildLabel =
                     level === HOTEL_LEVEL - 1
                       ? `${partnerOwned ? '代建旅馆' : '建旅馆'} ${money(cost)}`
-                      : `${partnerOwned ? '代建' : '建房'} ${money(cost)}`
+                      : `${partnerOwned ? '代建' : '建'}第 ${level + 1} 栋 ${money(cost)}`
 
                   return (
                     <div
