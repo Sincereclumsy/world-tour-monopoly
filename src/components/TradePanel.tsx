@@ -10,6 +10,7 @@ import {
   houseInvestment,
 } from '../game/board'
 import { playTradeProposal } from '../sound'
+import { MiniBoard } from './MiniBoard'
 import type { TradeProposal } from '../online/types'
 import type { Action, GameState, GroupId, Player, TileDef } from '../game/types'
 import type { ToastInput } from './Toast'
@@ -100,6 +101,9 @@ export function TradePanel({
 
   const offerSummary = summarize(offerCash, offerTiles)
   const requestSummary = summarize(requestCash, requestTiles)
+  const mapHighlight: Record<number, string> = {}
+  for (const id of offerTiles) mapHighlight[id] = '#2F7A76'
+  for (const id of requestTiles) mapHighlight[id] = '#D95D4E'
   const hasOffer =
     offerCash > 0 ||
     requestCash > 0 ||
@@ -320,8 +324,9 @@ export function TradePanel({
                 当前由 {proposer === 'me' ? player.name : partner.name} 提出报价
               </p>
 
-              <div className="trade-columns">
-                <section className="trade-column">
+              <div className="trade-board-layout">
+                <div className="trade-columns">
+                  <section className="trade-column">
                   <h3>
                     {player.name} · 现金 <span>{money(player.cash)}</span>
                   </h3>
@@ -364,6 +369,15 @@ export function TradePanel({
                     )}
                   </div>
                 </section>
+                </div>
+                <aside className="trade-board-aside">
+                  <MiniBoard
+                    state={state}
+                    highlight={mapHighlight}
+                    title="交易地图"
+                    caption={`青边 = ${player.name} 给出 · 红边 = ${partner.name} 给出`}
+                  />
+                </aside>
               </div>
 
               {renderImpact()}
@@ -392,8 +406,9 @@ export function TradePanel({
           </>
         ) : (
           <div className="manager-body">
-            <div className="trade-confirm">
-              <span className="side-kicker">TRADE PROPOSAL</span>
+            <div className="trade-confirm-layout">
+              <div className="trade-confirm">
+                <span className="side-kicker">TRADE PROPOSAL</span>
               <h3>
                 {online
                   ? `发送给 ${partner.name}`
@@ -435,6 +450,15 @@ export function TradePanel({
                   {online ? '发送交易邀请' : '接受交易'}
                 </button>
               </div>
+              </div>
+              <aside className="trade-board-aside">
+                <MiniBoard
+                  state={state}
+                  highlight={mapHighlight}
+                  title="交易地图"
+                  caption={`青边 = ${player.name} 给出 · 红边 = ${partner.name} 给出`}
+                />
+              </aside>
             </div>
           </div>
         )}

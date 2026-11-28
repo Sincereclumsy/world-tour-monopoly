@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { BOARD, GROUP_INFO } from '../game/board'
 import type { Action, GameState, Pending } from '../game/types'
 import type { CelebrationInput } from './CenterCelebration'
+import { MiniBoard } from './MiniBoard'
 import type { ToastInput } from './Toast'
 
 type AuctionPending = Extract<NonNullable<Pending>, { type: 'auction' }>
@@ -169,6 +170,8 @@ export function AuctionPanel({
           </div>
         </header>
 
+        <div className="auction-layout">
+          <div className="auction-main">
         <div className="auction-property">
           <span
             className="auction-band"
@@ -217,6 +220,16 @@ export function AuctionPanel({
                 </div>
               )
             })}
+        </div>
+          </div>
+          <aside className="auction-map">
+            <MiniBoard
+              state={state}
+              highlight={{ [tile.id]: group?.color ?? '#D9A441' }}
+              title="拍卖地图"
+              caption="高亮 = 本次拍卖地产"
+            />
+          </aside>
         </div>
 
         <div className="auction-actions">

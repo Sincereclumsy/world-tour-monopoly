@@ -3273,3 +3273,333 @@ input:focus-visible {
     animation: none;
   }
 }
+
+/* ------------------------------- mini board ------------------------------ */
+
+.mini-board-card {
+  width: 100%;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid #ddceb4;
+  border-radius: 15px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(217, 164, 65, 0.1), transparent 45%),
+    #f9efdd;
+}
+
+.mini-board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+  color: #8c7d61;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+
+.mini-board-head > span:last-child {
+  color: var(--teal);
+  font-family: var(--mono);
+  font-size: 7px;
+  letter-spacing: 0.1em;
+  opacity: 0.7;
+}
+
+.mini-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  grid-template-rows: repeat(11, minmax(0, 1fr));
+  gap: 1px;
+  aspect-ratio: 1;
+  padding: 1px;
+  overflow: hidden;
+  border: 1px solid #cbbb9f;
+  border-radius: 8px;
+  background: #cbbb9f;
+}
+
+.mini-board-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 1.5px;
+  background: #fffaf0;
+}
+
+.mini-board-cell.is-special {
+  background: #f4e8d3;
+}
+
+.mini-board-label {
+  color: #8f826b;
+  font-family: var(--mono);
+  font-size: 6px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mini-board-houses {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-width: 7px;
+  padding: 0 1px;
+  border-radius: 2px;
+  background: rgba(255, 250, 240, 0.88);
+  color: #6e634f;
+  font-family: var(--mono);
+  font-size: 5px;
+  font-weight: 700;
+  line-height: 8px;
+  text-align: center;
+}
+
+.mini-board-houses.is-hotel {
+  background: var(--coral);
+  color: #fffaf0;
+}
+
+.mini-board-tokens {
+  position: absolute;
+  bottom: 1px;
+  left: 1px;
+  display: flex;
+  gap: 1px;
+}
+
+.mini-board-tokens i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border: 0.5px solid #fffaf0;
+  border-radius: 50%;
+  box-shadow: 0 0 2px rgba(83, 68, 44, 0.28);
+}
+
+.mini-board-core {
+  position: absolute;
+  inset: 17%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px dashed rgba(47, 122, 118, 0.32);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(184, 201, 174, 0.7), rgba(249, 239, 221, 0.32) 70%);
+  pointer-events: none;
+}
+
+.mini-board-core span {
+  color: rgba(47, 122, 118, 0.6);
+  font-family: var(--mono);
+  font-size: 5px;
+  letter-spacing: 0.12em;
+}
+
+.mini-board-core b {
+  color: rgba(46, 58, 50, 0.32);
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.mini-board-card figcaption {
+  margin-top: 7px;
+  color: #988d77;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+@media (max-width: 620px) {
+  .mini-board-card {
+    padding: 8px;
+  }
+}
+
+/* --------------------------- inline modal maps --------------------------- */
+
+.trade-panel {
+  width: min(1080px, 96vw);
+}
+
+.auction-panel {
+  width: min(880px, 94vw);
+}
+
+.auction-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  gap: 14px;
+  align-items: start;
+  padding: 0 24px 12px;
+}
+
+.auction-main {
+  min-width: 0;
+}
+
+.auction-layout .auction-property {
+  margin: 0 0 12px;
+}
+
+.auction-layout .auction-players {
+  padding: 0;
+}
+
+.auction-map,
+.trade-board-aside,
+.trade-watch-map {
+  min-width: 0;
+}
+
+.trade-board-layout,
+.trade-confirm-layout,
+.trade-watch-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  gap: 14px;
+  align-items: start;
+}
+
+.trade-board-layout .trade-columns {
+  min-width: 0;
+}
+
+.trade-confirm-layout .trade-confirm {
+  min-width: 0;
+}
+
+.trade-watch-body {
+  display: grid;
+}
+
+.trade-watch-panel {
+  border-top-color: var(--teal);
+}
+
+.trade-watch-live {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border: 1px solid #b9cdb8;
+  border-radius: 999px;
+  color: var(--teal);
+  background: #f1f5e9;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+}
+
+.trade-watch-main {
+  min-width: 0;
+}
+
+.trade-watch-pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid #ddceb4;
+  border-radius: 14px;
+  background: #fffaf0;
+}
+
+.trade-watch-pair > strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.trade-watch-pair > i {
+  color: var(--teal);
+  font-family: var(--display);
+  font-size: 20px;
+  font-style: normal;
+}
+
+.trade-watch-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 2px solid #fffaf0;
+  border-radius: 50%;
+  color: #fffaf0;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 3px 8px rgba(83, 68, 44, 0.18);
+}
+
+@media (max-width: 1120px) {
+  .trade-board-layout,
+  .trade-confirm-layout,
+  .trade-watch-body {
+    grid-template-columns: 1fr;
+  }
+
+  .trade-board-aside,
+  .trade-watch-map {
+    width: min(250px, 100%);
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .auction-layout {
+    grid-template-columns: 1fr;
+    padding: 0 16px 12px;
+  }
+
+  .auction-map {
+    width: min(250px, 100%);
+    margin: 0 auto;
+  }
+
+  .auction-layout .auction-property {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .auction-layout .auction-players {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .trade-panel {
+    width: 96vw;
+  }
+
+  .trade-board-layout,
+  .trade-confirm-layout,
+  .trade-watch-body {
+    gap: 10px;
+  }
+
+  .trade-watch-pair {
+    gap: 7px;
+  }
+}
+
+.trade-watch-overlay {
+  z-index: 75;
+}
+
+.auction-head h2 {
+  color: var(--ink);
+}
+
+.auction-head .side-kicker {
+  color: var(--teal);
+}

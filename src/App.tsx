@@ -20,6 +20,7 @@ import { Setup } from './components/Setup'
 import { SidePanel } from './components/SidePanel'
 import { Toast, type ToastData, type ToastInput } from './components/Toast'
 import { TradePanel } from './components/TradePanel'
+import { TradeWatchPanel } from './components/TradeWatchPanel'
 import { TradePrompt } from './components/TradePrompt'
 import {
   BOARD,
@@ -691,13 +692,26 @@ export default function App() {
         {game.pending?.type === 'deficit' &&
           !trading &&
           !online.incomingTrade &&
-          !online.incomingCooperation && (
+          !online.incomingCooperation &&
+          !online.watchingTrade && (
             <DebtDialog
               state={game}
               dispatch={dispatch}
               online={onlineActive}
               localPlayerId={online.localPlayerId}
               onOpenTrade={() => setTrading(true)}
+            />
+          )}
+
+        {onlineActive &&
+          online.watchingTrade &&
+          online.localPlayerId !== online.watchingTrade.toId &&
+          !online.incomingTrade &&
+          !trading && (
+            <TradeWatchPanel
+              state={game}
+              offer={online.watchingTrade}
+              localPlayerId={online.localPlayerId}
             />
           )}
 

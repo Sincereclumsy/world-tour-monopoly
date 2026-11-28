@@ -77,6 +77,7 @@ export type HostToClientMessage =
   | { type: 'coop_offer'; offer: CooperationOffer }
   | { type: 'coop_result'; accepted: boolean }
   | { type: 'trade_offer'; offer: TradeOffer }
+  | { type: 'trade_watch'; offer: TradeOffer | null }
   | { type: 'trade_result'; accepted: boolean }
   | { type: 'error'; message: string }
   | { type: 'host_left' }

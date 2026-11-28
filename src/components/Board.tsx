@@ -11,7 +11,7 @@ interface CellPos {
   side: TileSide
 }
 
-function gridPos(index: number): CellPos {
+export function gridPos(index: number): CellPos {
   if (index === 0) return { row: 11, col: 11, side: 'corner' }
   if (index === 10) return { row: 11, col: 1, side: 'corner' }
   if (index === 20) return { row: 1, col: 1, side: 'corner' }

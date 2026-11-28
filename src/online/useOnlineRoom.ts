@@ -98,6 +98,7 @@ export interface OnlineRoom {
   proposeCooperation: () => void
   respondCooperation: (accept: boolean) => void
   incomingTrade: TradeOffer | null
+  watchingTrade: TradeOffer | null
   proposeTrade: (proposal: TradeProposal) => void
   respondTrade: (accept: boolean) => void
 }
@@ -115,6 +116,7 @@ export function useOnlineRoom(
   const [incomingCooperation, setIncomingCooperation] =
     useState<CooperationOffer | null>(null)
   const [incomingTrade, setIncomingTrade] = useState<TradeOffer | null>(null)
+  const [watchingTrade, setWatchingTrade] = useState<TradeOffer | null>(null)
 
   const hostRef = useRef<HostSession | null>(null)
   const guestRef = useRef<GuestSession | null>(null)
@@ -220,6 +222,7 @@ export function useOnlineRoom(
         setLocalSeat(null)
         setIncomingCooperation(null)
         setIncomingTrade(null)
+        setWatchingTrade(null)
         setError(null)
       }
       if (closeGame) gameCallbackRef.current(null)
@@ -258,11 +261,26 @@ export function useOnlineRoom(
     }
   }, [])
 
+  const broadcastTradeWatch = useCallback((offer: TradeOffer | null) => {
+    setWatchingTrade(offer)
+    const session = hostRef.current
+    if (!session) return
+    for (const guest of session.guests) {
+      if (guest.connected) {
+        guest.conn.send({
+          type: 'trade_watch',
+          offer,
+        } satisfies HostToClientMessage)
+      }
+    }
+  }, [])
+
   const cancelPendingTrade = useCallback(() => {
     const session = hostRef.current
     const pending = session?.pendingTrade
     if (!session || !pending) return
     session.pendingTrade = null
+    broadcastTradeWatch(null)
     if (pending.toId === 0) {
       setIncomingTrade(null)
     } else {
@@ -276,7 +294,7 @@ export function useOnlineRoom(
         } satisfies HostToClientMessage)
       }
     }
-  }, [])
+  }, [broadcastTradeWatch])
 
   const applyHostAction = useCallback(
     (senderId: number, action: Action, id: string) => {
@@ -371,6 +389,7 @@ export function useOnlineRoom(
     setLocalSeat(0)
     setIncomingCooperation(null)
     setIncomingTrade(null)
+    setWatchingTrade(null)
     setPhase('playing')
     setError(null)
     gameCallbackRef.current(state)
@@ -475,6 +494,7 @@ export function useOnlineRoom(
     const session = hostRef.current
     if (!session) return
     session.pendingTrade = offer
+    broadcastTradeWatch(offer)
     if (offer.toId === 0) {
       setIncomingTrade(offer)
       return
@@ -488,7 +508,7 @@ export function useOnlineRoom(
         offer,
       } satisfies HostToClientMessage)
     }
-  }, [])
+  }, [broadcastTradeWatch])
 
   const resolveHostTrade = useCallback(
     (accept: boolean) => {
@@ -501,6 +521,21 @@ export function useOnlineRoom(
 
       session.pendingTrade = null
       setIncomingTrade(null)
+      broadcastTradeWatch(null)
+
+      const game = session.game
+      const from = game.players[pending.fromId]
+      const to = game.players[pending.toId]
+      const fromName = from?.name ?? '玩家'
+      const toName = to?.name ?? '玩家'
+      const publishTradeLog = (text: string) => {
+        const current = session.game
+        if (!current) return
+        publishHostState(session, {
+          ...current,
+          log: [...current.log, text].slice(-80),
+        })
+      }
 
       const notifyTarget = (accepted: boolean) => {
         if (pending.toId === 0) return
@@ -516,13 +551,11 @@ export function useOnlineRoom(
       }
 
       if (!accept) {
+        publishTradeLog(`交易未达成：${fromName} 与 ${toName} 的交易被拒绝。`)
         notifyTarget(false)
         return
       }
 
-      const game = session.game
-      const from = game.players[pending.fromId]
-      const to = game.players[pending.toId]
       const debtTrade =
         game.pending?.type === 'deficit' &&
         game.pending.debtorId === pending.fromId
@@ -539,6 +572,7 @@ export function useOnlineRoom(
         pending.requestTiles.some((id) => game.ownership[id] !== to.id) ||
         pending.offerTiles.some((id) => pending.requestTiles.includes(id))
       ) {
+        publishTradeLog(`交易未达成：${fromName} 与 ${toName} 的资产或现金已变化。`)
         notifyTarget(false)
         return
       }
@@ -552,7 +586,18 @@ export function useOnlineRoom(
         requestTiles: pending.requestTiles,
       })
 
-      if (next.log.length === game.log.length) {
+      const applied =
+        next.players[pending.fromId].cash !== game.players[pending.fromId].cash ||
+        next.players[pending.toId].cash !== game.players[pending.toId].cash ||
+        pending.offerTiles.some(
+          (id) => next.ownership[id] !== game.ownership[id],
+        ) ||
+        pending.requestTiles.some(
+          (id) => next.ownership[id] !== game.ownership[id],
+        )
+
+      if (!applied) {
+        publishTradeLog(`交易未达成：${fromName} 与 ${toName} 的交易没有产生变化。`)
         notifyTarget(false)
         return
       }
@@ -560,7 +605,7 @@ export function useOnlineRoom(
       publishHostState(session, next)
       notifyTarget(true)
     },
-    [publishHostState],
+    [broadcastTradeWatch, publishHostState],
   )
 
   const handleGuestMessage = useCallback(
@@ -735,15 +780,22 @@ export function useOnlineRoom(
       if (message.type === 'trade_propose') {
         const senderId = guest.gamePlayerId
         if (senderId === null || !session.game) return
+        const reject = () => {
+          conn.send({ type: 'trade_watch', offer: null } satisfies HostToClientMessage)
+        }
         const game = session.game
         const debtTrade =
           game.pending?.type === 'deficit' &&
           game.pending.debtorId === senderId
         if (!debtTrade && (game.phase !== 'roll' || game.current !== senderId)) {
+          reject()
           return
         }
         const target = game.players[message.proposal.toId]
-        if (!target || target.bankrupt || target.id === senderId) return
+        if (!target || target.bankrupt || target.id === senderId) {
+          reject()
+          return
+        }
         routeTradeOffer({
           id: actionId(),
           fromId: senderId,
@@ -1043,8 +1095,14 @@ export function useOnlineRoom(
             return
           }
 
+          if (message.type === 'trade_watch') {
+            setWatchingTrade(message.offer)
+            return
+          }
+
           if (message.type === 'trade_result') {
             setIncomingTrade(null)
+            setWatchingTrade(null)
             return
           }
 
@@ -1189,6 +1247,20 @@ export function useOnlineRoom(
 
       const guest = guestRef.current
       if (guest?.conn?.open) {
+        if (guest.localPlayerId !== null) {
+          setWatchingTrade({
+            id: actionId(),
+            fromId: guest.localPlayerId,
+            toId: proposal.toId,
+            offerCash: Math.max(0, Math.floor(Number(proposal.offerCash) || 0)),
+            requestCash: Math.max(
+              0,
+              Math.floor(Number(proposal.requestCash) || 0),
+            ),
+            offerTiles: [...new Set(proposal.offerTiles)],
+            requestTiles: [...new Set(proposal.requestTiles)],
+          })
+        }
         guest.conn.send({
           type: 'trade_propose',
           proposal,
@@ -1215,6 +1287,7 @@ export function useOnlineRoom(
           accept,
         } satisfies ClientToHostMessage)
         setIncomingTrade(null)
+        setWatchingTrade(null)
       }
     },
     [incomingTrade, resolveHostTrade],
@@ -1281,6 +1354,7 @@ export function useOnlineRoom(
     proposeCooperation,
     respondCooperation,
     incomingTrade,
+    watchingTrade,
     proposeTrade,
     respondTrade,
   }
