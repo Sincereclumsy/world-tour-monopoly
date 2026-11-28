@@ -92,8 +92,8 @@ export function CooperationPrompt({
           <div className="coop-benefit-grid">
             <div className="coop-benefit">
               <span>01</span>
-              <strong>同盟免租</strong>
-              <p>双方经过对方的城市不支付租金。</p>
+              <strong>盟友租金 50%</strong>
+              <p>双方经过对方的城市只支付原租金的 50%。</p>
             </div>
             <div className="coop-benefit">
               <span>02</span>

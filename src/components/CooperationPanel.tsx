@@ -123,8 +123,8 @@ export function CooperationPanel({
             <div className="coop-benefit-grid">
               <div className="coop-benefit">
                 <span>01</span>
-                <strong>同盟免租</strong>
-                <p>双方经过对方的城市不支付租金。</p>
+                <strong>盟友租金 50%</strong>
+                <p>双方经过对方的城市只支付原租金的 50%。</p>
               </div>
               <div className="coop-benefit">
                 <span>02</span>
@@ -227,7 +227,7 @@ export function CooperationPanel({
 
           <div className="coop-warning">
             <strong>终止后立即恢复：</strong>
-            <span>互相经过地产需要支付租金；联合开发与代建 85% 失效；对外收租 120% 失效。</span>
+            <span>盟友租金恢复原价；联合开发与代建 85% 失效；对外收租 120% 失效。</span>
             <span>{partner.name} 会收到你单方面退出的提示。</span>
           </div>
         </div>

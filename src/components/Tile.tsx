@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react'
 import { GO_SALARY, GROUP_INFO, HOTEL_LEVEL, baseRent } from '../game/board'
 import type { Player, TileDef } from '../game/types'
 import { Landmark } from './Landmark'
@@ -17,6 +17,7 @@ interface Props {
   travelSelecting?: boolean
   travelTarget?: boolean
   onTravelSelect?: (tileId: number) => void
+  onInspect?: (tileId: number, rect: DOMRect) => void
 }
 
 const SIDE_ROTATION: Record<TileSide, number> = {
@@ -46,6 +47,7 @@ export function Tile({
   travelSelecting = false,
   travelTarget = false,
   onTravelSelect,
+  onInspect,
 }: Props) {
   const group = tile.group ? GROUP_INFO[tile.group] : null
   const shipRotation =
@@ -84,13 +86,33 @@ export function Tile({
       : {}),
   }
 
+  const inspectable = Boolean(onInspect)
+
+  const handleClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (canPickTravel) {
+      onTravelSelect?.(tile.id)
+      return
+    }
+    onInspect?.(tile.id, event.currentTarget.getBoundingClientRect())
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    event.preventDefault()
+    if (canPickTravel) {
+      onTravelSelect?.(tile.id)
+    } else {
+      onInspect?.(tile.id, event.currentTarget.getBoundingClientRect())
+    }
+  }
+
   return (
     <div
       className={`tile side-${side} tile-${tile.type} ${owner ? 'is-owned' : ''} ${
         mortgaged ? 'is-mortgaged' : ''
       } ${canPickTravel ? 'is-travel-target' : ''} ${
         canPickTravel && travelTarget ? 'is-travel-picked' : ''
-      }`}
+      } ${inspectable ? 'is-inspectable' : ''}`}
       style={tileStyle}
       data-tile-id={tile.id}
       title={
@@ -98,21 +120,10 @@ export function Tile({
           ? `${group.name} · ${tile.name} $${tile.price} · 租金 $${baseRent(tile)}`
           : undefined
       }
-      onClick={
-        canPickTravel ? () => onTravelSelect?.(tile.id) : undefined
-      }
-      onKeyDown={
-        canPickTravel
-          ? (event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault()
-                onTravelSelect?.(tile.id)
-              }
-            }
-          : undefined
-      }
-      role={canPickTravel ? 'button' : undefined}
-      tabIndex={canPickTravel ? 0 : undefined}
+      onClick={canPickTravel || inspectable ? handleClick : undefined}
+      onKeyDown={canPickTravel || inspectable ? handleKeyDown : undefined}
+      role={canPickTravel || inspectable ? 'button' : undefined}
+      tabIndex={canPickTravel || inspectable ? 0 : undefined}
     >
       {group && (
         <span className="color-band" style={{ background: group.color }}>

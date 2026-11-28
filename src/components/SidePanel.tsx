@@ -255,7 +255,7 @@ export function SidePanel({
             ))}
           </div>
           <p className="coop-benefits-line">
-            互相免租 · 联合开发 · 代建 85% · 对外收租 120%
+            盟友租金 50% · 联合开发 · 代建 85% · 对外收租 120%
           </p>
           {canEndCooperation && state.phase !== 'gameover' && (
             <button className="btn ghost sm coop-end-btn" onClick={onRequestEndCooperation}>

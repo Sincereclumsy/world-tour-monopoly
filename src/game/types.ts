@@ -59,6 +59,9 @@ export interface RentImmunity {
 export interface Cooperation {
   memberIds: number[]
   startedRound: number
+  /** 成立时的财富榜首与总资产，用于判断成员是否已经反超。 */
+  leaderId: number | null
+  leaderTotal: number
 }
 
 export interface CooperationInvite {

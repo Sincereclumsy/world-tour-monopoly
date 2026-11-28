@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { BOARD } from '../game/board'
 import type { GameState } from '../game/types'
 import { Tile, type TileSide } from './Tile'
+import { TilePreview } from './TilePreview'
 
 const RING = 40
 
@@ -20,6 +22,14 @@ export function gridPos(index: number): CellPos {
   if (index < 20) return { row: 21 - index, col: 1, side: 'left' }
   if (index < 30) return { row: 1, col: index - 19, side: 'top' }
   return { row: index - 29, col: 11, side: 'right' }
+}
+
+interface TilePreviewState {
+  tileId: number
+  left: number
+  top: number
+  below: boolean
+  width: number
 }
 
 interface Props {
@@ -42,6 +52,8 @@ export function Board({
   const [display, setDisplay] = useState<Record<number, number>>(() =>
     Object.fromEntries(state.players.map((p) => [p.id, p.pos])),
   )
+  const [preview, setPreview] = useState<TilePreviewState | null>(null)
+  const previewTimer = useRef<number | null>(null)
   const moveReadyAt = useRef(0)
 
   // 等骰子动画结束后再让棋子开始移动
@@ -73,6 +85,38 @@ export function Board({
   }, [display, state.players])
 
   const currentId = state.players[state.current]?.id ?? -1
+
+  const inspectTile = (tileId: number, rect: DOMRect) => {
+    if (travelSelecting) return
+    const width = window.innerWidth <= 620 ? 220 : 248
+    const half = width / 2
+    const left = Math.min(
+      Math.max(rect.left + rect.width / 2, half + 10),
+      window.innerWidth - half - 10,
+    )
+    const below = rect.top < 230
+    setPreview({
+      tileId,
+      left,
+      top: below ? rect.bottom + 8 : rect.top - 8,
+      below,
+      width,
+    })
+    if (previewTimer.current !== null) window.clearTimeout(previewTimer.current)
+    previewTimer.current = window.setTimeout(() => setPreview(null), 2000)
+  }
+
+  useEffect(() => {
+    if (travelSelecting) setPreview(null)
+  }, [travelSelecting])
+
+  useEffect(
+    () => () => {
+      if (previewTimer.current !== null) window.clearTimeout(previewTimer.current)
+    },
+    [],
+  )
+
   const isMoving = state.players.some((p) => !p.bankrupt && display[p.id] !== p.pos)
 
   useEffect(() => {
@@ -80,6 +124,7 @@ export function Board({
   }, [isMoving, onMovingChange])
 
   return (
+    <>
     <div className="board-frame">
       <div
         className={`board ${isMoving ? 'is-moving' : ''} ${
@@ -107,6 +152,7 @@ export function Board({
               travelSelecting={travelSelecting}
               travelTarget={travelTargetId === tile.id}
               onTravelSelect={onTravelSelect}
+              onInspect={inspectTile}
             />
           )
         })}
@@ -114,5 +160,23 @@ export function Board({
         <div className="board-center">{children}</div>
       </div>
     </div>
+
+    {preview &&
+      createPortal(
+        <TilePreview
+          state={state}
+          tileId={preview.tileId}
+          style={{
+            left: preview.left,
+            top: preview.top,
+            width: preview.width,
+            transform: preview.below
+              ? 'translateX(-50%)'
+              : 'translate(-50%, -100%)',
+          }}
+        />,
+        document.body,
+      )}
+    </>
   )
 }

@@ -51,7 +51,7 @@ const CHAPTERS: Chapter[] = [
     label: '结算',
     kicker: '06 / FINAL CALL',
     title: '胜负与操作',
-    lead: '达到本局回合上限（2 人 36 轮 / 3 人 30 轮 / 4 人 24 轮）或只剩最后一名玩家时，游戏结算。',
+    lead: '达到本局回合上限（2 人 45 轮 / 3 人 36 轮 / 4 人 27 轮）或只剩最后一名玩家时，游戏结算。',
   },
 ]
 
@@ -91,7 +91,7 @@ function StartChapter() {
       <div className="rules-stat-row">
         <span className="rules-stat"><b>2–4</b> 玩家</span>
         <span className="rules-stat"><b>$3,000</b> 起始资金</span>
-        <span className="rules-stat"><b>36/30/24</b> 回合上限</span>
+        <span className="rules-stat"><b>45/36/27</b> 回合上限</span>
         <span className="rules-stat"><b>$300</b> 经过起点</span>
       </div>
       <Section no="01" title="一回合怎么进行">
@@ -125,7 +125,7 @@ function StartChapter() {
       <Section no="04" title="游戏目标">
         <Points
           items={[
-            '达到本局回合上限时按「现金 + 地产 + 建筑价值」排名，资产最高者获胜；2 人 36 轮、3 人 30 轮、4 人 24 轮。',
+            '达到本局回合上限时按「现金 + 地产 + 建筑价值」排名，资产最高者获胜；2 人 45 轮、3 人 36 轮、4 人 27 轮。',
             '如果其他玩家全部破产，最后生还者立即获胜。',
             '最终结算会公开所有人的资产；对局中的财富榜则隐藏地产估值。',
           ]}
@@ -245,8 +245,8 @@ function CooperationChapter() {
       <div className="rules-coop-grid">
         <div className="rules-coop-card">
           <span>01</span>
-          <strong>同盟免租</strong>
-          <p>两人经过对方地产不支付租金。</p>
+          <strong>盟友租金 50%</strong>
+          <p>两人经过对方地产只支付原租金的 50%。</p>
         </div>
         <div className="rules-coop-card">
           <span>02</span>
@@ -268,8 +268,9 @@ function CooperationChapter() {
         <Points
           items={[
             '合作没有固定期限，双方会一直保持联盟，直到有人主动退出或成员破产。',
+            '当任一成员的总资产超过联合成立时的财富榜首，联合阵线自动解除。',
             '轮到任一合作成员时，右栏会出现「放弃合作」按钮；点击并二次确认后立即终止。',
-            '一方退出后，另一方会收到提示；联合开发、代建折扣和 120% 收租立即失效。',
+            '一方退出后，另一方会收到提示；盟友租金恢复原价，联合开发、代建折扣和 120% 收租立即失效。',
             '合作成员破产时，联合阵线自动终止。',
           ]}
         />
@@ -293,7 +294,7 @@ function EndChapter() {
       <Section no="01" title="两种结束方式">
         <Points
           items={[
-            '达到本局回合上限（2 人 36 轮、3 人 30 轮、4 人 24 轮）：所有存活玩家按「现金 + 地产 + 建筑价值」排名，最高者获胜。',
+            '达到本局回合上限（2 人 45 轮、3 人 36 轮、4 人 27 轮）：所有存活玩家按「现金 + 地产 + 建筑价值」排名，最高者获胜。',
             '最后生还：其他玩家全部破产时，剩下的玩家立即获胜。',
             '最终结算会显示完整资产；对局过程中的财富榜隐藏地产估值。',
           ]}
@@ -303,6 +304,7 @@ function EndChapter() {
         <Points
           items={[
             '放置骰子后棋子才会移动，移动期间操作按钮会锁定。',
+            '点击棋盘上的格子会弹出 2 秒信息卡，显示购地价、当前租金和地产归属。',
             '机会 / 命运卡必须点击「确定」后才会结算；资金和移动效果不会提前发生。',
             '中央全息动画用于购地、建造、拍卖成交、联合阵线成立 / 终止、入狱和出狱。',
             '右栏可以关闭音效；规则手册不影响对局状态。',
@@ -363,7 +365,7 @@ export function RulesPanel({ onClose }: { onClose: () => void }) {
           <div>
             <span className="side-kicker">WORLD TOUR // FIELD MANUAL</span>
             <h2>旅行者规则手册</h2>
-            <p>2–4 人同屏热座 · 2/3/4 人分别为 36/30/24 回合 · 联合阵线版本</p>
+            <p>2–4 人同屏热座 · 2/3/4 人分别为 45/36/27 回合 · 联合阵线版本</p>
           </div>
           <button className="btn ghost sm" onClick={onClose}>
             关闭

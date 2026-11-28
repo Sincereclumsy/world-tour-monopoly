@@ -196,7 +196,7 @@ export default function App() {
           kind: 'cooperation',
           title: '联合阵线成立',
           subtitle: `${members[0].name} + ${members[1].name}`,
-          detail: '互相免租 · 联合开发 · 代建 85% · 对外收租 120%',
+          detail: '盟友租金 50% · 联合开发 · 代建 85% · 对外收租 120%',
           accent: '#2F7A76',
           playerColor: members[0].color,
           secondaryColor: members[1].color,

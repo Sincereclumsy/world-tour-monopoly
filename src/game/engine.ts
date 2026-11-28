@@ -155,6 +155,30 @@ function refreshWealthRanking(state: GameState): void {
 
   state.wealthRanking = entries
 
+  if (state.cooperation) {
+    const surpassed = state.cooperation.memberIds
+      .map((id) => entries.find((entry) => entry.playerId === id))
+      .find(
+        (entry) => entry !== undefined && entry.total > state.cooperation!.leaderTotal,
+      )
+    if (surpassed) {
+      const member = state.players[surpassed.playerId]
+      const leader =
+        state.cooperation.leaderId !== null
+          ? state.players[state.cooperation.leaderId]
+          : null
+      state.cooperation = null
+      state.cooperationInvite = null
+      addLog(
+        state,
+        `联合阵线自动解除：${member.name} 的资产已超过成立时的首富${
+          leader ? ` ${leader.name}` : ''
+        }。`,
+      )
+      return
+    }
+  }
+
   if (state.cooperation || entries.length < 3) {
     state.cooperationInvite = null
     return
@@ -714,15 +738,18 @@ function doStartCooperation(
   if (!initiator || !partner || initiator.bankrupt || partner.bankrupt) return s
   if (s.players.filter((player) => !player.bankrupt).length < 3) return s
 
+  const leader = s.wealthRanking[0]
   const cooperation: Cooperation = {
     memberIds: [initiator.id, partner.id],
     startedRound: s.round,
+    leaderId: leader?.playerId ?? null,
+    leaderTotal: leader?.total ?? 0,
   }
   s.cooperation = cooperation
   s.cooperationInvite = null
   addLog(
     s,
-    `${initiator.name} 与 ${partner.name} 成立联合阵线：互相免租、联合开发、代建 85%、对外收租 120%。`,
+    `${initiator.name} 与 ${partner.name} 成立联合阵线：盟友租金 50%、联合开发、代建 85%、对外收租 120%。`,
   )
   return s
 }
@@ -1134,13 +1161,6 @@ function resolveTile(s: GameState, p: Player, tileId: number, depth: number, ctx
           return
         }
 
-        if (isCooperationPartner(s, p.id, ownerId)) {
-          ctx.msgs.push(
-            `联合阵线生效：「${tile.name}」属于盟友 ${s.players[ownerId].name}，本次免租。`,
-          )
-          return
-        }
-
         if (s.mortgaged[tile.id]) {
           ctx.msgs.push(`「${tile.name}」已抵押，本轮无需支付租金。`)
           return
@@ -1161,7 +1181,9 @@ function resolveTile(s: GameState, p: Player, tileId: number, depth: number, ctx
           return
         }
 
-        const rent = rentFor(s, tile, ownerId, p.id)
+        const allyDiscount = isCooperationPartner(s, p.id, ownerId)
+        let rent = rentFor(s, tile, ownerId, p.id)
+        if (allyDiscount) rent = Math.round(rent * 0.5)
         const level = s.houses[tile.id] ?? 0
         const coalitionBoost =
           s.cooperation?.memberIds.includes(ownerId) === true &&
@@ -1172,6 +1194,7 @@ function resolveTile(s: GameState, p: Player, tileId: number, depth: number, ctx
         else if (groupCompleteFor(s, tile.group!, ownerId)) {
           notes.push('集齐同国城市，租金翻倍')
         }
+        if (allyDiscount) notes.push('盟友租金 50%')
         if (coalitionBoost) notes.push('联合阵线，租金 120%')
         const note = notes.length > 0 ? `（${notes.join(' · ')}）` : ''
         const rentText = `「${tile.name}」属于 ${s.players[ownerId].name}，支付租金 $${rent}${note}。`
