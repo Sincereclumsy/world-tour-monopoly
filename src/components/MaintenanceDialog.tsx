@@ -1,3 +1,4 @@
+import { MAINTENANCE_RATE, maintenanceIntervalFor } from '../game/board'
 import type { Action, GameState } from '../game/types'
 
 interface Props {
@@ -12,6 +13,8 @@ export function MaintenanceDialog({ state, dispatch }: Props) {
   if (pending?.type !== 'maintenance') return null
 
   const total = pending.fees.reduce((sum, fee) => sum + fee.amount, 0)
+  const interval = maintenanceIntervalFor(state.players.length)
+  const rate = Math.round(MAINTENANCE_RATE * 100)
 
   return (
     <div
@@ -28,7 +31,7 @@ export function MaintenanceDialog({ state, dispatch }: Props) {
             </span>
             <h2>地产维护费</h2>
             <p className="manager-sub">
-              第 {pending.round} 回合开始前 · 请所有玩家确认本轮扣款
+              第 {pending.round} 回合开始前 · 本局每 {interval} 回合征收一次
             </p>
           </div>
           <span className="maintenance-stamp" aria-hidden>
@@ -42,7 +45,9 @@ export function MaintenanceDialog({ state, dispatch }: Props) {
               <span>本轮维护费合计</span>
               <strong>{money(total)}</strong>
             </div>
-            <p>确认前不会扣除任何现金；确认后才会执行扣款与现金动画。</p>
+            <p>
+              确认前不会扣除任何现金。确认后才扣款；若有人现金不足，会进入资金调度，由该玩家自行抵押或交易。
+            </p>
           </div>
 
           <div className="maintenance-list">
@@ -67,7 +72,7 @@ export function MaintenanceDialog({ state, dispatch }: Props) {
                     </span>
                     {short && (
                       <em className="maintenance-warn">
-                        现金不足，将自动变卖建筑或抵押地产补足
+                        现金不足，确认后将由该玩家自行调度资产
                       </em>
                     )}
                   </div>
@@ -78,7 +83,8 @@ export function MaintenanceDialog({ state, dispatch }: Props) {
           </div>
 
           <p className="maintenance-note">
-            未集齐国家的城市按地价的 2% 缴纳维护费（每处至少 $1）；已集齐国家的城市免征。
+            未集齐国家的城市按地价的 {rate}% 缴纳维护费（每处至少 $1）；已集齐国家的城市免征。
+            本局为 {state.players.length} 人，每 {interval} 回合征收一次。
           </p>
         </div>
 

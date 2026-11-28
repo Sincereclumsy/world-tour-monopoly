@@ -23,6 +23,7 @@ import {
   forcedBuyMultiplier,
   forcedBuyPrice,
   houseInvestment,
+  maintenanceIntervalFor,
   maxRoundsFor,
   mortgageValue,
   sellHouseValue,
@@ -31,6 +32,8 @@ import { drawCard, findCard, type CardDef } from './cards'
 import type {
   Action,
   Cooperation,
+  DebtDividend,
+  DeficitResume,
   GameState,
   GroupId,
   MaintenanceFee,
@@ -218,6 +221,10 @@ export function reduce(state: GameState, action: Action): GameState {
       return doDeclineTravel(s)
     case 'CONFIRM_MAINTENANCE':
       return doConfirmMaintenance(s)
+    case 'SETTLE_DEFICIT':
+      return doSettleDeficit(s)
+    case 'DECLARE_BANKRUPTCY':
+      return doDeclareBankruptcy(s)
     case 'START_COOPERATION':
       return doStartCooperation(s, action)
     case 'REJECT_COOPERATION':
@@ -297,17 +304,15 @@ function rollInJail(s: GameState, p: Player, d1: number, d2: number) {
   s.extraRoll = false
 
   if (p.jailTurns >= 3) {
-    if (p.cash >= JAIL_FINE) {
-      p.cash -= JAIL_FINE
-      p.inJail = false
-      p.jailTurns = 0
-      addLog(s, `${p.name} 三次未掷出双数，缴纳 $${JAIL_FINE} 保释金后出狱。`)
-      moveAndResolve(s, p, d1 + d2)
-    } else {
-      addLog(s, `${p.name} 无力支付保释金，破产出局。`)
-      bankruptPlayer(s, p, null)
-      if (s.phase !== 'gameover') setAck(s, `${p.name} 无力支付保释金，破产出局。`)
-    }
+    const paid = pay(s, p, JAIL_FINE, null, '缴纳保释金', {
+      kind: 'bail',
+      moveSteps: d1 + d2,
+    })
+    if (!paid) return
+    p.inJail = false
+    p.jailTurns = 0
+    addLog(s, `${p.name} 三次未掷出双数，缴纳 $${JAIL_FINE} 保释金后出狱。`)
+    moveAndResolve(s, p, d1 + d2)
     return
   }
 
@@ -321,8 +326,10 @@ function rollInJail(s: GameState, p: Player, d1: number, d2: number) {
 function doPayBail(s: GameState): GameState {
   if (s.phase !== 'roll') return s
   const p = currentPlayer(s)
-  if (!p.inJail || p.cash < JAIL_FINE) return s
-  p.cash -= JAIL_FINE
+  if (!p.inJail) return s
+
+  const paid = pay(s, p, JAIL_FINE, null, '缴纳保释金', { kind: 'bail' })
+  if (!paid) return s
   p.inJail = false
   p.jailTurns = 0
   addLog(s, `${p.name} 缴纳 $${JAIL_FINE} 保释金，走出监狱。`)
@@ -472,8 +479,9 @@ function doBuild(s: GameState, tileId: number): GameState {
 }
 
 function doSellHouse(s: GameState, tileId: number): GameState {
-  if (s.phase !== 'roll') return s
-  const p = currentPlayer(s)
+  const debt = s.pending?.type === 'deficit' ? s.pending : null
+  if (s.phase !== 'roll' && !debt) return s
+  const p = debt ? s.players[debt.debtorId] : currentPlayer(s)
   const tile = BOARD[tileId]
   if (tile.type !== 'property' || !tile.group) return s
   if (s.ownership[tile.id] !== p.id) return s
@@ -492,8 +500,9 @@ function doSellHouse(s: GameState, tileId: number): GameState {
 }
 
 function doMortgage(s: GameState, tileId: number): GameState {
-  if (s.phase !== 'roll') return s
-  const p = currentPlayer(s)
+  const debt = s.pending?.type === 'deficit' ? s.pending : null
+  if (s.phase !== 'roll' && !debt) return s
+  const p = debt ? s.players[debt.debtorId] : currentPlayer(s)
   const tile = BOARD[tileId]
   if (tile.type !== 'property' || !tile.group) return s
   if (s.ownership[tile.id] !== p.id || s.mortgaged[tile.id]) return s
@@ -525,14 +534,15 @@ function doUnmortgage(s: GameState, tileId: number): GameState {
 /* --------------------------------- trade --------------------------------- */
 
 function doTrade(s: GameState, action: Extract<Action, { type: 'TRADE' }>): GameState {
-  if (s.phase !== 'roll') return s
-  const from = currentPlayer(s)
+  const debt = s.pending?.type === 'deficit' ? s.pending : null
+  if (s.phase !== 'roll' && !debt) return s
+  const from = debt ? s.players[debt.debtorId] : currentPlayer(s)
   const to = s.players[action.toId]
   if (!to || to.id === from.id || to.bankrupt || from.bankrupt) return s
 
   const offerCash = Math.max(0, Math.floor(Number(action.offerCash) || 0))
   const requestCash = Math.max(0, Math.floor(Number(action.requestCash) || 0))
-  if (offerCash > from.cash || requestCash > to.cash) return s
+  if (offerCash > Math.max(0, from.cash) || requestCash > to.cash) return s
 
   const offerTiles = [...new Set(action.offerTiles)]
   const requestTiles = [...new Set(action.requestTiles)]
@@ -904,18 +914,32 @@ function doConfirmMaintenance(s: GameState): GameState {
   const pending = s.pending
   s.pending = null
   s.rentImmunities = s.rentImmunities.filter((entry) => entry.expiresRound > s.round)
+  chargeMaintenanceFees(s, pending.round, pending.fees, 0)
+  return s
+}
 
-  for (const fee of pending.fees) {
+function chargeMaintenanceFees(
+  s: GameState,
+  round: number,
+  fees: MaintenanceFee[],
+  startIndex: number,
+) {
+  for (let i = startIndex; i < fees.length; i += 1) {
+    const fee = fees[i]
     const player = s.players[fee.playerId]
     if (!player || player.bankrupt) continue
 
-    pay(s, player, fee.amount, null, '缴纳地产维护费')
-    if ((s.phase as GameState['phase']) === 'gameover') return s
+    const paid = pay(s, player, fee.amount, null, '缴纳地产维护费', {
+      kind: 'maintenance',
+      round,
+      fees,
+      index: i + 1,
+    })
+    if (!paid) return
   }
 
   refreshWealthRanking(s)
   finishAdvance(s)
-  return s
 }
 
 function advance(s: GameState) {
@@ -928,11 +952,14 @@ function advance(s: GameState) {
   s.round = Math.min(s.maxRounds, Math.floor(s.turnCount / s.players.length) + 1)
 
   if (s.round !== previousRound) {
-    const fees = collectMaintenanceFees(s)
-    if (fees.length > 0) {
-      s.pending = { type: 'maintenance', round: s.round, fees }
-      s.phase = 'pending'
-      return
+    const interval = maintenanceIntervalFor(s.players.length)
+    if ((s.round - 1) % interval === 0) {
+      const fees = collectMaintenanceFees(s)
+      if (fees.length > 0) {
+        s.pending = { type: 'maintenance', round: s.round, fees }
+        s.phase = 'pending'
+        return
+      }
     }
     refreshWealthRanking(s)
   }
@@ -1069,8 +1096,13 @@ function resolveTile(s: GameState, p: Player, tileId: number, depth: number, ctx
 
     case 'tax': {
       const amount = tile.amount ?? 0
-      const paid = pay(s, p, amount, null, `缴纳${tile.name}`)
-      if (paid) ctx.msgs.push(`缴纳${tile.name} $${amount}。`)
+      const taxText = `缴纳${tile.name} $${amount}。`
+      const fullText = [...ctx.msgs, taxText].filter(Boolean).join(' ')
+      const paid = pay(s, p, amount, null, `缴纳${tile.name}`, {
+        kind: 'ack',
+        text: fullText,
+      })
+      if (paid) ctx.msgs.push(taxText)
       return
     }
 
@@ -1134,44 +1166,54 @@ function resolveTile(s: GameState, p: Player, tileId: number, depth: number, ctx
         const coalitionBoost =
           s.cooperation?.memberIds.includes(ownerId) === true &&
           !s.cooperation.memberIds.includes(p.id)
-        const paid = pay(s, p, rent, ownerId, `向 ${s.players[ownerId].name} 支付租金`)
-        if (paid) {
-          const notes: string[] = []
-          if (level === HOTEL_LEVEL) notes.push('旅馆，高额租金')
-          else if (level > 0) notes.push(`${level} 栋房屋`)
-          else if (groupCompleteFor(s, tile.group!, ownerId)) {
-            notes.push('集齐同国城市，租金翻倍')
-          }
-          if (coalitionBoost) notes.push('联合阵线，租金 120%')
-          const note = notes.length > 0 ? `（${notes.join(' · ')}）` : ''
+        const notes: string[] = []
+        if (level === HOTEL_LEVEL) notes.push('旅馆，高额租金')
+        else if (level > 0) notes.push(`${level} 栋房屋`)
+        else if (groupCompleteFor(s, tile.group!, ownerId)) {
+          notes.push('集齐同国城市，租金翻倍')
+        }
+        if (coalitionBoost) notes.push('联合阵线，租金 120%')
+        const note = notes.length > 0 ? `（${notes.join(' · ')}）` : ''
+        const rentText = `「${tile.name}」属于 ${s.players[ownerId].name}，支付租金 $${rent}${note}。`
 
-          ctx.msgs.push(
-            `「${tile.name}」属于 ${s.players[ownerId].name}，支付租金 $${rent}${note}。`,
-          )
-
-          const share = tile.group ? s.rentShares[tile.group] : undefined
-          const groupComplete =
-            tile.group != null && groupCompleteFor(s, tile.group, ownerId)
-          if (
-            share &&
-            tile.group &&
-            groupComplete &&
-            share.ownerId === ownerId &&
-            share.beneficiaryId !== ownerId
-          ) {
-            const beneficiary = s.players[share.beneficiaryId]
-            if (beneficiary && !beneficiary.bankrupt) {
-              const dividend = Math.floor((rent * share.percent) / 100)
-              if (dividend > 0) {
-                s.players[ownerId].cash -= dividend
-                beneficiary.cash += dividend
-                addLog(
-                  s,
-                  `${s.players[ownerId].name} 将 ${share.percent}% 垄断分红 $${dividend} 支付给 ${beneficiary.name}。`,
-                )
-                ctx.msgs.push(`其中 $${dividend} 为垄断分红，支付给 ${beneficiary.name}。`)
+        const share = tile.group ? s.rentShares[tile.group] : undefined
+        const groupComplete =
+          tile.group != null && groupCompleteFor(s, tile.group, ownerId)
+        let dividend: DebtDividend | undefined
+        if (
+          share &&
+          tile.group &&
+          groupComplete &&
+          share.ownerId === ownerId &&
+          share.beneficiaryId !== ownerId
+        ) {
+          const beneficiary = s.players[share.beneficiaryId]
+          if (beneficiary && !beneficiary.bankrupt) {
+            const amount = Math.floor((rent * share.percent) / 100)
+            if (amount > 0) {
+              dividend = {
+                fromId: ownerId,
+                toId: beneficiary.id,
+                amount,
               }
             }
+          }
+        }
+
+        const dividendText = dividend
+          ? `其中 $${dividend.amount} 为垄断分红，支付给 ${s.players[dividend.toId].name}。`
+          : ''
+        const fullText = [...ctx.msgs, rentText, dividendText].filter(Boolean).join(' ')
+        const paid = pay(s, p, rent, ownerId, `向 ${s.players[ownerId].name} 支付租金`, {
+          kind: 'ack',
+          text: fullText,
+          dividend,
+        })
+        if (paid) {
+          ctx.msgs.push(rentText)
+          if (dividend) {
+            applyDividend(s, dividend)
+            ctx.msgs.push(dividendText)
           }
         }
         return
@@ -1226,7 +1268,7 @@ function applyCard(s: GameState, p: Player, card: CardDef, depth: number, ctx: C
         p.cash += effect.amount
         addLog(s, `${p.name} 获得 $${effect.amount}。`)
       } else {
-        pay(s, p, -effect.amount, null, '支付卡牌费用')
+        pay(s, p, -effect.amount, null, '支付卡牌费用', { kind: 'end-turn' })
       }
       return
     }
@@ -1278,59 +1320,154 @@ function pay(
   amount: number,
   toId: number | null,
   reason: string,
+  resume: DeficitResume,
 ): boolean {
   if (amount <= 0) return true
 
   if (from.cash < amount) {
-    liquidateAssets(s, from, amount - from.cash)
-  }
-
-  if (from.cash >= amount) {
+    const shortfall = amount - from.cash
+    // 先把应付金额从现金中扣除，负数代表需要玩家自行填补的缺口。
     from.cash -= amount
-    if (toId !== null) s.players[toId].cash += amount
+    s.pending = {
+      type: 'deficit',
+      debtorId: from.id,
+      amount,
+      creditorId: toId,
+      reason,
+      resume,
+    }
+    s.phase = 'pending'
     addLog(
       s,
-      `${from.name} ${reason} $${amount}${toId !== null ? `，付给 ${s.players[toId].name}` : ''}。`,
+      `${from.name} 现金不足，需要补足 $${shortfall} 才能${reason} $${amount}。`,
     )
-    return true
+    return false
   }
 
-  const remaining = from.cash
-  from.cash = 0
-  if (toId !== null) s.players[toId].cash += remaining
-  addLog(s, `${from.name} 现金不足，无法${reason} $${amount}，破产出局！`)
-  bankruptPlayer(s, from, toId)
-  return false
+  from.cash -= amount
+  if (toId !== null) s.players[toId].cash += amount
+  addLog(
+    s,
+    `${from.name} ${reason} $${amount}${toId !== null ? `，付给 ${s.players[toId].name}` : ''}。`,
+  )
+  return true
 }
 
-function liquidateAssets(s: GameState, from: Player, target: number) {
-  if (target <= 0) return
+function applyDividend(s: GameState, dividend: DebtDividend) {
+  const from = s.players[dividend.fromId]
+  const to = s.players[dividend.toId]
+  if (!from || !to || from.bankrupt || to.bankrupt || dividend.amount <= 0) return
 
-  const owned = BOARD.filter((tile) => tile.type === 'property' && s.ownership[tile.id] === from.id)
-  let guard = 0
+  from.cash -= dividend.amount
+  to.cash += dividend.amount
+  addLog(
+    s,
+    `${from.name} 将 ${dividend.amount} 垄断分红支付给 ${to.name}。`,
+  )
+}
 
-  while (from.cash < target && guard < 200) {
-    const withHouse = owned.find((tile) => (s.houses[tile.id] ?? 0) > 0)
-    if (!withHouse) break
+function doSettleDeficit(s: GameState): GameState {
+  if (s.phase !== 'pending' || s.pending?.type !== 'deficit') return s
 
-    const value = sellHouseValue(withHouse, s.houses[withHouse.id] ?? 0)
-    from.cash += value
-    s.houses[withHouse.id] = (s.houses[withHouse.id] ?? 0) - 1
-    addLog(s, `${from.name} 被迫变卖「${withHouse.name}」的一处建筑，获得 $${value}。`)
-    guard += 1
+  const debt = s.pending
+  const debtor = s.players[debt.debtorId]
+  if (!debtor || debtor.bankrupt || debtor.cash < 0) return s
+
+  const creditor =
+    debt.creditorId !== null ? s.players[debt.creditorId] : null
+  if (creditor && !creditor.bankrupt) {
+    creditor.cash += debt.amount
   }
 
-  while (from.cash < target && guard < 400) {
-    const mortgageable = owned.find(
-      (tile) => !s.mortgaged[tile.id] && (s.houses[tile.id] ?? 0) === 0,
-    )
-    if (!mortgageable) break
+  addLog(
+    s,
+    `${debtor.name} ${debt.reason} $${debt.amount}${
+      creditor && !creditor.bankrupt ? `，付给 ${creditor.name}` : ''
+    }。`,
+  )
+  s.pending = null
+  resumeAfterDeficit(s, debt.resume, debt.debtorId)
+  return s
+}
 
-    const value = mortgageValue(mortgageable)
-    from.cash += value
-    s.mortgaged[mortgageable.id] = true
-    addLog(s, `${from.name} 被迫抵押「${mortgageable.name}」，获得 $${value}。`)
-    guard += 1
+function doDeclareBankruptcy(s: GameState): GameState {
+  if (s.phase !== 'pending' || s.pending?.type !== 'deficit') return s
+
+  const debt = s.pending
+  const debtor = s.players[debt.debtorId]
+  if (!debtor || debtor.bankrupt) return s
+
+  // 撤销尚未交付的托管金额，再把玩家剩余现金和地产交给债权人。
+  debtor.cash += debt.amount
+  const creditor =
+    debt.creditorId !== null ? s.players[debt.creditorId] : null
+  if (creditor && !creditor.bankrupt) {
+    creditor.cash += Math.max(0, debtor.cash)
+  }
+  debtor.cash = 0
+  s.pending = null
+  addLog(s, `${debtor.name} 无法支付 $${debt.amount}，宣告破产出局。`)
+  bankruptPlayer(s, debtor, debt.creditorId)
+  if ((s.phase as GameState['phase']) === 'gameover') return s
+
+  resumeAfterBankruptcy(s, debt.resume, debt.debtorId)
+  return s
+}
+
+function resumeAfterDeficit(
+  s: GameState,
+  resume: DeficitResume,
+  debtorId: number,
+) {
+  switch (resume.kind) {
+    case 'ack': {
+      if (resume.dividend) applyDividend(s, resume.dividend)
+      setAck(s, resume.text)
+      return
+    }
+    case 'end-turn': {
+      endTurnOrContinue(s)
+      return
+    }
+    case 'maintenance': {
+      chargeMaintenanceFees(s, resume.round, resume.fees, resume.index)
+      return
+    }
+    case 'bail': {
+      const p = s.players[debtorId]
+      if (p) {
+        p.inJail = false
+        p.jailTurns = 0
+        addLog(s, `${p.name} 缴纳 $${JAIL_FINE} 保释金，走出监狱。`)
+      }
+      s.phase = 'roll'
+      if (p && resume.moveSteps !== undefined) {
+        moveAndResolve(s, p, resume.moveSteps)
+      }
+      return
+    }
+  }
+}
+
+function resumeAfterBankruptcy(
+  s: GameState,
+  resume: DeficitResume,
+  debtorId: number,
+) {
+  switch (resume.kind) {
+    case 'ack':
+    case 'bail': {
+      setAck(s, `${s.players[debtorId].name} 破产出局。`)
+      return
+    }
+    case 'end-turn': {
+      endTurnOrContinue(s)
+      return
+    }
+    case 'maintenance': {
+      chargeMaintenanceFees(s, resume.round, resume.fees, resume.index)
+      return
+    }
   }
 }
 

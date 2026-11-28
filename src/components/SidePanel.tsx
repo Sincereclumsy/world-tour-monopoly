@@ -18,7 +18,10 @@ interface Props {
   onLeaveRoom?: () => void
 }
 
-const money = (value: number) => `$${value.toLocaleString('en-US')}`
+const money = (value: number) =>
+  value < 0
+    ? `-$${Math.abs(value).toLocaleString('en-US')}`
+    : `$${value.toLocaleString('en-US')}`
 
 function propertiesOf(state: GameState, playerId: number) {
   return BOARD.filter(
@@ -263,7 +266,7 @@ export function SidePanel({
       ) : showCoopInvite ? (
         <div className="coop-alert">
           <span className="coop-live">WEALTH GAP DETECTED</span>
-          <strong>首富资产超过第二名的 1.5 倍</strong>
+          <strong>首富资产超过第二名的 1.25 倍</strong>
           <p>
             {inviteInitiator?.name} 可向 {invitePartner?.name} 发起联合阵线
             {inviteLeader ? `，共同对抗 ${inviteLeader.name}` : ''}。

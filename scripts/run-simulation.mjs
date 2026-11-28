@@ -78,6 +78,11 @@ let coalitionsRejected = 0
 let coalitionsEnded = 0
 let coalitionBuilds = 0
 let gamesWithCoalition = 0
+let deficitEvents = 0
+let deficitGames = 0
+let deficitMortgages = 0
+let deficitHouseSales = 0
+let declaredBankruptcies = 0
 const winners = new Map()
 const reasons = new Map()
 const byPlayerCount = new Map()
@@ -87,6 +92,8 @@ for (let gameIndex = 0; gameIndex < 200; gameIndex += 1) {
   let state = createGame(NAMES.slice(0, count), COLORS.slice(0, count))
   let steps = 0
   let gameHadCoalition = false
+  let gameHadDeficit = false
+  let wasDeficit = false
 
   const countStats = byPlayerCount.get(count) ?? {
     games: 0,
@@ -96,11 +103,24 @@ for (let gameIndex = 0; gameIndex < 200; gameIndex += 1) {
     bankruptcies: 0,
     roundsEnd: 0,
     lastStanding: 0,
+    deficitEvents: 0,
+    deficitGames: 0,
+    deficitMortgages: 0,
+    deficitHouseSales: 0,
+    declaredBankruptcies: 0,
   }
   byPlayerCount.set(count, countStats)
 
   while (state.phase !== 'gameover' && steps < 6000) {
     steps += 1
+
+    const isDeficit = state.pending?.type === 'deficit'
+    if (isDeficit && !wasDeficit) {
+      deficitEvents += 1
+      countStats.deficitEvents += 1
+      gameHadDeficit = true
+    }
+    wasDeficit = isDeficit
 
     if (state.phase === 'roll') {
       const currentPlayer = state.players[state.current]
@@ -185,6 +205,47 @@ for (let gameIndex = 0; gameIndex < 200; gameIndex += 1) {
         }
       } else if (state.pending?.type === 'maintenance') {
         state = reduce(state, { type: 'CONFIRM_MAINTENANCE' })
+      } else if (state.pending?.type === 'deficit') {
+        const debtor = state.players[state.pending.debtorId]
+        if (!debtor) {
+          throw new Error(`deficit without debtor at game ${gameIndex}`)
+        }
+
+        if (debtor.cash >= 0) {
+          state = reduce(state, { type: 'SETTLE_DEFICIT' })
+        } else {
+          const owned = BOARD.filter(
+            (tile) => tile.type === 'property' && state.ownership[tile.id] === debtor.id,
+          )
+          const mortgageable = owned.find((tile) => {
+            if (state.mortgaged[tile.id]) return false
+            return !GROUP_TILES[tile.group].some(
+              (id) => (state.houses[id] ?? 0) > 0,
+            )
+          })
+          const sellable = owned.find((tile) => {
+            const level = state.houses[tile.id] ?? 0
+            if (level <= 0) return false
+            const maxLevel = Math.max(
+              ...GROUP_TILES[tile.group].map((id) => state.houses[id] ?? 0),
+            )
+            return level >= maxLevel
+          })
+
+          if (mortgageable) {
+            deficitMortgages += 1
+            countStats.deficitMortgages += 1
+            state = reduce(state, { type: 'MORTGAGE', tileId: mortgageable.id })
+          } else if (sellable) {
+            deficitHouseSales += 1
+            countStats.deficitHouseSales += 1
+            state = reduce(state, { type: 'SELL_HOUSE', tileId: sellable.id })
+          } else {
+            declaredBankruptcies += 1
+            countStats.declaredBankruptcies += 1
+            state = reduce(state, { type: 'DECLARE_BANKRUPTCY' })
+          }
+        }
       } else if (state.pending?.type === 'ack') {
         state = reduce(state, { type: 'END_TURN' })
       } else {
@@ -230,7 +291,10 @@ for (let gameIndex = 0; gameIndex < 200; gameIndex += 1) {
     }
 
     for (const player of state.players) {
-      if (player.cash < 0) {
+      const pendingDebt =
+        state.pending?.type === 'deficit' &&
+        state.pending.debtorId === player.id
+      if (player.cash < 0 && !pendingDebt) {
         throw new Error(`negative cash for ${player.name}: ${player.cash}`)
       }
       if (!Number.isInteger(player.pos) || player.pos < 0 || player.pos >= BOARD.length) {
@@ -287,6 +351,10 @@ for (let gameIndex = 0; gameIndex < 200; gameIndex += 1) {
   else countStats.lastStanding += 1
 
   if (gameHadCoalition) gamesWithCoalition += 1
+  if (gameHadDeficit) {
+    deficitGames += 1
+    countStats.deficitGames += 1
+  }
   totalSteps += steps
   maxSteps = Math.max(maxSteps, steps)
 }
@@ -312,9 +380,21 @@ console.log({
           avgBankruptcies: (stats.bankruptcies / stats.games).toFixed(2),
           roundsEnd: stats.roundsEnd,
           lastStanding: stats.lastStanding,
+          deficitGames: stats.deficitGames,
+          deficitEvents: stats.deficitEvents,
+          deficitMortgages: stats.deficitMortgages,
+          deficitHouseSales: stats.deficitHouseSales,
+          declaredBankruptcies: stats.declaredBankruptcies,
         },
       ]),
   ),
+  deficitSummary: {
+    gamesWithDeficit: deficitGames,
+    deficitEvents,
+    deficitMortgages,
+    deficitHouseSales,
+    declaredBankruptcies,
+  },
   cooperation: {
     invitesSeen,
     formed: coalitionsFormed,

@@ -299,6 +299,17 @@ export function useOnlineRoom(
         if (game.current !== senderId || action.playerId !== senderId) return
       } else if (action.type === 'CONFIRM_MAINTENANCE') {
         if (game.pending?.type !== 'maintenance') return
+      } else if (
+        game.pending?.type === 'deficit' &&
+        game.pending.debtorId === senderId &&
+        (action.type === 'MORTGAGE' ||
+          action.type === 'SELL_HOUSE' ||
+          action.type === 'SETTLE_DEFICIT' ||
+          action.type === 'DECLARE_BANKRUPTCY')
+      ) {
+        // 现金不足时，只有债务人可以处置自己的资产或完成支付。
+      } else if (game.pending?.type === 'deficit') {
+        return
       } else if (action.type === 'START_COOPERATION' || action.type === 'REJECT_COOPERATION') {
         return
       } else if (action.type === 'TRADE') {
@@ -512,14 +523,17 @@ export function useOnlineRoom(
       const game = session.game
       const from = game.players[pending.fromId]
       const to = game.players[pending.toId]
+      const debtTrade =
+        game.pending?.type === 'deficit' &&
+        game.pending.debtorId === pending.fromId
       if (
-        game.phase !== 'roll' ||
-        game.current !== pending.fromId ||
+        (game.phase !== 'roll' && !debtTrade) ||
+        (game.current !== pending.fromId && !debtTrade) ||
         !from ||
         !to ||
         from.bankrupt ||
         to.bankrupt ||
-        pending.offerCash > from.cash ||
+        pending.offerCash > Math.max(0, from.cash) ||
         pending.requestCash > to.cash ||
         pending.offerTiles.some((id) => game.ownership[id] !== from.id) ||
         pending.requestTiles.some((id) => game.ownership[id] !== to.id) ||
@@ -722,7 +736,12 @@ export function useOnlineRoom(
         const senderId = guest.gamePlayerId
         if (senderId === null || !session.game) return
         const game = session.game
-        if (game.phase !== 'roll' || game.current !== senderId) return
+        const debtTrade =
+          game.pending?.type === 'deficit' &&
+          game.pending.debtorId === senderId
+        if (!debtTrade && (game.phase !== 'roll' || game.current !== senderId)) {
+          return
+        }
         const target = game.players[message.proposal.toId]
         if (!target || target.bankrupt || target.id === senderId) return
         routeTradeOffer({
@@ -1145,7 +1164,12 @@ export function useOnlineRoom(
     (proposal: TradeProposal) => {
       const host = hostRef.current
       if (host?.game) {
-        if (host.game.phase !== 'roll' || host.game.current !== 0) return
+        const debtTrade =
+          host.game.pending?.type === 'deficit' &&
+          host.game.pending.debtorId === 0
+        if (!debtTrade && (host.game.phase !== 'roll' || host.game.current !== 0)) {
+          return
+        }
         const target = host.game.players[proposal.toId]
         if (!target || target.bankrupt || target.id === 0) return
         routeTradeOffer({

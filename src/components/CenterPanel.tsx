@@ -33,7 +33,10 @@ interface Props {
   onCancelTravel: () => void
 }
 
-const money = (value: number) => `$${value.toLocaleString('en-US')}`
+const money = (value: number) =>
+  value < 0
+    ? `-$${Math.abs(value).toLocaleString('en-US')}`
+    : `$${value.toLocaleString('en-US')}`
 
 export function CenterPanel({
   state,

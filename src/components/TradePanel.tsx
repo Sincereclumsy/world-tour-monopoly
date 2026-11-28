@@ -24,7 +24,10 @@ interface Props {
   onPropose?: (proposal: TradeProposal) => void
 }
 
-const money = (value: number) => `$${value.toLocaleString('en-US')}`
+const money = (value: number) =>
+  value < 0
+    ? `-$${Math.abs(value).toLocaleString('en-US')}`
+    : `$${value.toLocaleString('en-US')}`
 
 export function TradePanel({
   state,
@@ -320,16 +323,16 @@ export function TradePanel({
               <div className="trade-columns">
                 <section className="trade-column">
                   <h3>
-                    {player.name} 给出 <span>{money(player.cash)}</span>
+                    {player.name} · 现金 <span>{money(player.cash)}</span>
                   </h3>
                   <label className="trade-cash">
                     现金
                     <input
                       type="number"
                       min={0}
-                      max={player.cash}
+                      max={Math.max(0, player.cash)}
                       value={offerCash}
-                      onChange={cashChange(setOfferCash, player.cash)}
+                      onChange={cashChange(setOfferCash, Math.max(0, player.cash))}
                     />
                   </label>
                   <div className="trade-list">
@@ -342,7 +345,7 @@ export function TradePanel({
 
                 <section className="trade-column">
                   <h3>
-                    {partner.name} 给出 <span>{money(partner.cash)}</span>
+                    {partner.name} · 现金 <span>{money(partner.cash)}</span>
                   </h3>
                   <label className="trade-cash">
                     现金

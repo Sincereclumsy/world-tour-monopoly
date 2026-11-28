@@ -10,6 +10,7 @@ import {
 } from './components/CenterCelebration'
 import { CooperationPanel } from './components/CooperationPanel'
 import { CooperationPrompt } from './components/CooperationPrompt'
+import { DebtDialog } from './components/DebtDialog'
 import { GameOver } from './components/GameOver'
 import { MaintenanceDialog } from './components/MaintenanceDialog'
 import { OnlineLobby } from './components/OnlineLobby'
@@ -162,7 +163,7 @@ export default function App() {
 
     if (previous.pending?.type === 'maintenance' && game.pending?.type !== 'maintenance') {
       playMaintenance()
-      if (game.phase !== 'gameover') {
+      if (game.pending?.type !== 'deficit' && game.phase !== 'gameover') {
         const total = previous.pending.fees.reduce((sum, fee) => sum + fee.amount, 0)
         toastId.current += 1
         setToast({
@@ -644,17 +645,22 @@ export default function App() {
           />
         )}
 
-        {trading && game.phase === 'roll' && (
-          <TradePanel
-            state={game}
-            player={game.players[game.current]}
-            dispatch={dispatch}
-            onNotify={notify}
-            onClose={() => setTrading(false)}
-            online={onlineActive}
-            onPropose={(proposal) => online.proposeTrade(proposal)}
-          />
-        )}
+        {trading &&
+          (game.phase === 'roll' || game.pending?.type === 'deficit') && (
+            <TradePanel
+              state={game}
+              player={
+                game.pending?.type === 'deficit'
+                  ? game.players[game.pending.debtorId]
+                  : game.players[game.current]
+              }
+              dispatch={dispatch}
+              onNotify={notify}
+              onClose={() => setTrading(false)}
+              online={onlineActive}
+              onPropose={(proposal) => online.proposeTrade(proposal)}
+            />
+          )}
 
         {acquiring && game.phase === 'roll' && (
           <AcquirePanel
@@ -681,6 +687,19 @@ export default function App() {
         {game.pending?.type === 'maintenance' && (
           <MaintenanceDialog state={game} dispatch={dispatch} />
         )}
+
+        {game.pending?.type === 'deficit' &&
+          !trading &&
+          !online.incomingTrade &&
+          !online.incomingCooperation && (
+            <DebtDialog
+              state={game}
+              dispatch={dispatch}
+              online={onlineActive}
+              localPlayerId={online.localPlayerId}
+              onOpenTrade={() => setTrading(true)}
+            />
+          )}
 
         {cooperationDialog &&
           game.phase !== 'gameover' &&

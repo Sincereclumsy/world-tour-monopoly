@@ -8,9 +8,9 @@ export const GO_POS = 0
 export const JAIL_POS = 10
 /** 人数越多，每轮行动越多，因此缩短回合上限来保持单局时长接近。 */
 export const MAX_ROUNDS_BY_PLAYERS: Record<number, number> = {
-  2: 30,
-  3: 24,
-  4: 20,
+  2: 36,
+  3: 30,
+  4: 24,
 }
 export const MAX_ROUNDS = MAX_ROUNDS_BY_PLAYERS[2]
 
@@ -24,14 +24,23 @@ export const HOUSE_COST_MULTIPLIER = [1, 1.5, 2, 2.5, 3]
 export const MONOPOLY_DIVIDEND_PERCENT = 20
 export const RENT_IMMUNITY_ROUNDS = 2
 export const RENT_REDUCTION = 5
-export const MAINTENANCE_RATE = 0.02
-export const TRADE_BONUS = 50
+export const MAINTENANCE_RATE = 0.04
+/** 2 人每 3 回合、3 人每 2 回合、4 人每回合缴纳地产维护费。 */
+export const MAINTENANCE_INTERVAL_BY_PLAYERS: Record<number, number> = {
+  2: 3,
+  3: 2,
+  4: 1,
+}
+export function maintenanceIntervalFor(playerCount: number): number {
+  return MAINTENANCE_INTERVAL_BY_PLAYERS[playerCount] ?? 1
+}
+export const TRADE_BONUS = 100
 export const FORCED_BUY_MULTIPLIERS = [10, 12, 15]
 export const FORCED_BUY_LIMIT = FORCED_BUY_MULTIPLIERS.length
 export const FORCED_BUY_COMPENSATION_PERCENT = 30
 
 /** 首富总资产超过第二名身家的多少倍后，开放联合阵线。 */
-export const COOPERATION_TRIGGER_RATIO = 1.5
+export const COOPERATION_TRIGGER_RATIO = 1.25
 
 /** 联合阵线成立后，成员代盟友建造的折扣。 */
 export const COOPERATION_BUILD_DISCOUNT = 0.85
