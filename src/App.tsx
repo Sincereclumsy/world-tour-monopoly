@@ -19,7 +19,6 @@ import { SidePanel } from './components/SidePanel'
 import { Toast, type ToastData, type ToastInput } from './components/Toast'
 import { TradePanel } from './components/TradePanel'
 import { TradePrompt } from './components/TradePrompt'
-import { TravelPanel } from './components/TravelPanel'
 import {
   BOARD,
   FORCED_BUY_COMPENSATION_PERCENT,
@@ -36,14 +35,15 @@ import { useOnlineRoom } from './online/useOnlineRoom'
 import {
   playAcquire,
   playAuctionPass,
-  playBid,
   playBuild,
   playCardConfirm,
   playCash,
   playCoalition,
   playCoalitionEnd,
+  playCoin,
   playDice,
   playGameOver,
+  playGavel,
   playHologram,
   playMaintenance,
   playMove,
@@ -84,6 +84,8 @@ export default function App() {
     null,
   )
   const [rulesOpen, setRulesOpen] = useState(false)
+  const [travelSelecting, setTravelSelecting] = useState(false)
+  const [travelTarget, setTravelTarget] = useState<number | null>(null)
   const [toast, setToast] = useState<ToastData | null>(null)
   const [celebration, setCelebration] = useState<CelebrationData | null>(null)
   const [muted, setMuted] = useState(() => {
@@ -152,7 +154,11 @@ export default function App() {
   const celebrate = (input: CelebrationInput) => {
     pendingCelebration.current = null
     celebrationId.current += 1
-    playHologram()
+    if (input.kind === 'auction') {
+      playGavel()
+    } else {
+      playHologram()
+    }
     setCelebration({ ...input, id: celebrationId.current })
   }
 
@@ -165,6 +171,14 @@ export default function App() {
       return
     }
     if (previous === game) return
+
+    if (
+      previous.pending?.type === 'auction' &&
+      game.pending?.type === 'auction' &&
+      game.pending.highBid > previous.pending.highBid
+    ) {
+      playCoin()
+    }
 
     const events: CelebrationInput[] = []
 
@@ -340,7 +354,6 @@ export default function App() {
     if (action.type === 'BUY') playPurchase()
     if (action.type === 'RESOLVE_CARD') playCardConfirm()
     if (action.type === 'BUILD') playBuild()
-    if (action.type === 'BID') playBid()
     if (action.type === 'AUCTION_PASS') playAuctionPass()
     if (action.type === 'TRADE') playTrade()
     if (action.type === 'FORCE_BUY') playAcquire()
@@ -439,6 +452,8 @@ export default function App() {
     setAcquiring(false)
     setCooperationDialog(null)
     setRulesOpen(false)
+    setTravelSelecting(false)
+    setTravelTarget(null)
     setToast(null)
     setCelebration(null)
     pendingCelebration.current = null
@@ -466,9 +481,46 @@ export default function App() {
     setTrading(false)
     setAcquiring(false)
     setCooperationDialog(null)
+    setTravelSelecting(false)
+    setTravelTarget(null)
     setToast(null)
     setCelebration(null)
     pendingCelebration.current = null
+  }
+
+  useEffect(() => {
+    if (game?.pending?.type !== 'travel') {
+      setTravelSelecting(false)
+      setTravelTarget(null)
+    }
+  }, [game?.pending?.type, game?.current, game?.phase])
+
+  const beginTravel = () => {
+    if (!game) return
+    const player = game.players[game.current]
+    if (!player || player.cash < TRAVEL_COST) return
+    setTravelSelecting(true)
+    setTravelTarget(null)
+  }
+
+  const pickTravel = (tileId: number) => {
+    if (!game || !viewerCanControl || game.pending?.type !== 'travel') return
+    if (!travelSelecting || BOARD[tileId]?.type === 'jail') return
+    setTravelTarget(tileId)
+  }
+
+  const cancelTravelSelection = () => {
+    setTravelSelecting(false)
+    setTravelTarget(null)
+  }
+
+  const confirmTravel = () => {
+    if (travelTarget === null) return
+    dispatch({ type: 'TRAVEL', tileId: travelTarget })
+  }
+
+  const declineTravel = () => {
+    dispatch({ type: 'TRAVEL_DECLINE' })
   }
 
   if (!game) {
@@ -522,7 +574,17 @@ export default function App() {
   return (
     <>
       <div className="app">
-        <Board state={game} onMovingChange={setAnimating}>
+        <Board
+          state={game}
+          onMovingChange={setAnimating}
+          travelSelecting={
+            viewerCanControl &&
+            travelSelecting &&
+            game.pending?.type === 'travel'
+          }
+          travelTargetId={travelTarget}
+          onTravelSelect={pickTravel}
+        >
           <CenterPanel
             state={game}
             dispatch={dispatch}
@@ -533,6 +595,13 @@ export default function App() {
             onOpenAcquire={() => setAcquiring(true)}
             online={onlineActive}
             localPlayerId={online.localPlayerId}
+            travelSelecting={travelSelecting}
+            travelTarget={travelTarget}
+            onBeginTravel={beginTravel}
+            onDeclineTravel={declineTravel}
+            onConfirmTravel={confirmTravel}
+            onClearTravelTarget={() => setTravelTarget(null)}
+            onCancelTravel={cancelTravelSelection}
           />
           {celebration && <CenterCelebration key={celebration.id} data={celebration} />}
         </Board>
@@ -605,17 +674,6 @@ export default function App() {
             localPlayerId={online.localPlayerId}
           />
         )}
-
-        {!animating &&
-          viewerCanControl &&
-          game.pending?.type === 'travel' && (
-            <TravelPanel
-              state={game}
-              player={game.players[game.current]}
-              dispatch={dispatch}
-              onNotify={notify}
-            />
-          )}
 
         {cooperationDialog &&
           game.phase !== 'gameover' &&

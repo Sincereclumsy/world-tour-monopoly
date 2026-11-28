@@ -109,6 +109,20 @@ export function playBid() {
   note(780, 0.05, 0.1, { type: 'triangle', volume: 0.025 })
 }
 
+/** 拍卖加价时的金币入账声。 */
+export function playCoin() {
+  note(1180, 0, 0.06, { type: 'triangle', volume: 0.028 })
+  note(1760, 0.035, 0.08, { type: 'triangle', volume: 0.022 })
+  note(990, 0.1, 0.12, { type: 'sine', volume: 0.02 })
+}
+
+/** 拍卖成交的木锤敲定声。 */
+export function playGavel() {
+  note(190, 0, 0.06, { type: 'square', volume: 0.05, endFrequency: 90 })
+  note(84, 0.025, 0.2, { type: 'sine', volume: 0.06, endFrequency: 58 })
+  note(380, 0, 0.035, { type: 'triangle', volume: 0.025, endFrequency: 190 })
+}
+
 export function playTrade() {
   note(392, 0, 0.12, { type: 'triangle', volume: 0.04 })
   note(523, 0.08, 0.12, { type: 'triangle', volume: 0.04 })

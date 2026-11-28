@@ -16,6 +16,7 @@ import {
   MAX_ROUNDS,
   MONOPOLY_DIVIDEND_PERCENT,
   RENT_IMMUNITY_ROUNDS,
+  RENT_REDUCTION,
   START_CASH,
   TRADE_BONUS,
   TRAVEL_COST,
@@ -1155,7 +1156,7 @@ function rentFor(
 ): number {
   if (s.mortgaged[tile.id]) return 0
 
-  const base = tile.rent ?? 0
+  const base = Math.max(0, (tile.rent ?? 0) - RENT_REDUCTION)
   const level = s.houses[tile.id] ?? 0
   let rent = base
 

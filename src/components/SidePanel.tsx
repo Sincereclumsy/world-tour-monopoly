@@ -204,9 +204,12 @@ export function SidePanel({
           <span className="side-kicker">{online ? 'ONLINE · WEALTH RANK' : 'WEALTH RANK'}</span>
           <h2>财富榜</h2>
           <span className="round-line">
-            ROUND {String(state.round).padStart(2, '0')} / {state.maxRounds}
-            {online ? ` · ROOM ${online.roomCode}` : ''}
+            <b>第 {String(state.round).padStart(2, '0')} 回合</b>
+            <span> / {state.maxRounds}</span>
           </span>
+          {online && (
+            <span className="online-room-line">房间 {online.roomCode}</span>
+          )}
           <span className="wealth-hint">现金公开 · 地产估值隐藏</span>
         </div>
         <div className="side-actions">

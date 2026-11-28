@@ -26,9 +26,19 @@ interface Props {
   state: GameState
   children?: ReactNode
   onMovingChange?: (moving: boolean) => void
+  travelSelecting?: boolean
+  travelTargetId?: number | null
+  onTravelSelect?: (tileId: number) => void
 }
 
-export function Board({ state, children, onMovingChange }: Props) {
+export function Board({
+  state,
+  children,
+  onMovingChange,
+  travelSelecting = false,
+  travelTargetId = null,
+  onTravelSelect,
+}: Props) {
   const [display, setDisplay] = useState<Record<number, number>>(() =>
     Object.fromEntries(state.players.map((p) => [p.id, p.pos])),
   )
@@ -71,7 +81,11 @@ export function Board({ state, children, onMovingChange }: Props) {
 
   return (
     <div className="board-frame">
-      <div className={`board ${isMoving ? 'is-moving' : ''}`}>
+      <div
+        className={`board ${isMoving ? 'is-moving' : ''} ${
+          travelSelecting ? 'is-travel-selecting' : ''
+        }`}
+      >
         {BOARD.map((tile) => {
           const { row, col, side } = gridPos(tile.id)
           const ownerId = state.ownership[tile.id]
@@ -90,6 +104,9 @@ export function Board({ state, children, onMovingChange }: Props) {
               mortgaged={state.mortgaged[tile.id] ?? false}
               chips={chips}
               currentId={currentId}
+              travelSelecting={travelSelecting}
+              travelTarget={travelTargetId === tile.id}
+              onTravelSelect={onTravelSelect}
             />
           )
         })}

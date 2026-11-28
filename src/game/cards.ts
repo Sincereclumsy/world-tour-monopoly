@@ -14,7 +14,7 @@ export interface CardDef {
 }
 
 export const CHANCE_CARDS: CardDef[] = [
-  { id: 'c1', text: '搭乘头等舱回到起点，领取 $200', effect: { kind: 'moveTo', pos: GO_POS } },
+  { id: 'c1', text: '搭乘头等舱回到起点，领取 $300', effect: { kind: 'moveTo', pos: GO_POS } },
   { id: 'c2', text: '银行支付股息，获得 $50', effect: { kind: 'money', amount: 50 } },
   { id: 'c3', text: '支付道路维修费 $40', effect: { kind: 'money', amount: -40 } },
   { id: 'c4', text: '违章停车，直接入狱', effect: { kind: 'jail' } },
@@ -27,7 +27,7 @@ export const CHANCE_CARDS: CardDef[] = [
 ]
 
 export const CHEST_CARDS: CardDef[] = [
-  { id: 'f1', text: '回到起点，领取 $200', effect: { kind: 'moveTo', pos: GO_POS } },
+  { id: 'f1', text: '回到起点，领取 $300', effect: { kind: 'moveTo', pos: GO_POS } },
   { id: 'f2', text: '出售股票获利 $50', effect: { kind: 'money', amount: 50 } },
   { id: 'f3', text: '支付住院费 $100', effect: { kind: 'money', amount: -100 } },
   { id: 'f4', text: '税务稽查，直接入狱', effect: { kind: 'jail' } },

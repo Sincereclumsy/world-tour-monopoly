@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { GROUP_INFO, HOTEL_LEVEL } from '../game/board'
+import { GO_SALARY, GROUP_INFO, HOTEL_LEVEL, baseRent } from '../game/board'
 import type { Player, TileDef } from '../game/types'
 import { Landmark } from './Landmark'
 
@@ -14,6 +14,9 @@ interface Props {
   mortgaged: boolean
   chips: Player[]
   currentId: number
+  travelSelecting?: boolean
+  travelTarget?: boolean
+  onTravelSelect?: (tileId: number) => void
 }
 
 const SIDE_ROTATION: Record<TileSide, number> = {
@@ -40,6 +43,9 @@ export function Tile({
   mortgaged,
   chips,
   currentId,
+  travelSelecting = false,
+  travelTarget = false,
+  onTravelSelect,
 }: Props) {
   const group = tile.group ? GROUP_INFO[tile.group] : null
   const shipRotation =
@@ -55,6 +61,9 @@ export function Tile({
             ? '0% 50%'
             : '50% 50%'
 
+  const canPickTravel = Boolean(
+    travelSelecting && tile.type !== 'jail' && onTravelSelect,
+  )
   const ownerWash = owner
     ? `linear-gradient(180deg, ${owner.color}14, transparent 62%), `
     : ''
@@ -77,14 +86,33 @@ export function Tile({
 
   return (
     <div
-      className={`tile side-${side} tile-${tile.type} ${owner ? 'is-owned' : ''} ${mortgaged ? 'is-mortgaged' : ''}`}
+      className={`tile side-${side} tile-${tile.type} ${owner ? 'is-owned' : ''} ${
+        mortgaged ? 'is-mortgaged' : ''
+      } ${canPickTravel ? 'is-travel-target' : ''} ${
+        canPickTravel && travelTarget ? 'is-travel-picked' : ''
+      }`}
       style={tileStyle}
       data-tile-id={tile.id}
       title={
         tile.type === 'property' && group
-          ? `${group.name} · ${tile.name} $${tile.price} · 租金 $${tile.rent}`
+          ? `${group.name} · ${tile.name} $${tile.price} · 租金 $${baseRent(tile)}`
           : undefined
       }
+      onClick={
+        canPickTravel ? () => onTravelSelect?.(tile.id) : undefined
+      }
+      onKeyDown={
+        canPickTravel
+          ? (event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                onTravelSelect?.(tile.id)
+              }
+            }
+          : undefined
+      }
+      role={canPickTravel ? 'button' : undefined}
+      tabIndex={canPickTravel ? 0 : undefined}
     >
       {group && (
         <span className="color-band" style={{ background: group.color }}>
@@ -133,7 +161,7 @@ export function Tile({
           <div className="corner-face">
             <span className="corner-en">GO</span>
             <span className="corner-name">起点</span>
-            <span className="corner-sub">领取 $200</span>
+            <span className="corner-sub">领取 ${GO_SALARY}</span>
           </div>
         )}
 

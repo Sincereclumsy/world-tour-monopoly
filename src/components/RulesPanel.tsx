@@ -51,7 +51,7 @@ const CHAPTERS: Chapter[] = [
     label: '结算',
     kicker: '06 / FINAL CALL',
     title: '胜负与操作',
-    lead: '第 15 轮结束或只剩最后一名玩家时，游戏结算。',
+    lead: '第 30 轮结束或只剩最后一名玩家时，游戏结算。',
   },
 ]
 
@@ -90,9 +90,9 @@ function StartChapter() {
     <>
       <div className="rules-stat-row">
         <span className="rules-stat"><b>2–4</b> 玩家</span>
-        <span className="rules-stat"><b>$1,500</b> 起始资金</span>
-        <span className="rules-stat"><b>15</b> 回合上限</span>
-        <span className="rules-stat"><b>$200</b> 经过起点</span>
+        <span className="rules-stat"><b>$3,000</b> 起始资金</span>
+        <span className="rules-stat"><b>30</b> 回合上限</span>
+        <span className="rules-stat"><b>$300</b> 经过起点</span>
       </div>
       <Section no="01" title="一回合怎么进行">
         <Points
@@ -107,7 +107,7 @@ function StartChapter() {
       <Section no="02" title="起点、卡牌与监狱">
         <Points
           items={[
-            '经过或停在起点领取 $200。',
+            '经过或停在起点领取 $300。',
             '机会卡与命运卡先展示卡面，点击「确定」后才真正结算移动、资金与后续地产。',
             '监狱可以通过掷出双数、支付 $50 保释金或使用出狱卡离开；连续三次未掷出双数会强制保释。',
           ]}
@@ -118,14 +118,14 @@ function StartChapter() {
           items={[
             '停在左上角的「旅游」格时，可以支付 $70，任选一个除监狱外的格子直接到达。',
             '到达目的地后会立刻结算对应格子的效果：买地、租金、机会 / 命运、税务，甚至「入狱」格。',
-            '直接到达不会领取经过起点的 $200；也可以放弃旅游，继续留在旅游格原地。',
+            '直接到达不会领取经过起点的 $300；也可以放弃旅游，继续留在旅游格原地。',
           ]}
         />
       </Section>
       <Section no="04" title="游戏目标">
         <Points
           items={[
-            '第 15 轮结束时按「现金 + 地产 + 建筑价值」排名，资产最高者获胜。',
+            '第 30 轮结束时按「现金 + 地产 + 建筑价值」排名，资产最高者获胜。',
             '如果其他玩家全部破产，最后生还者立即获胜。',
             '最终结算会公开所有人的资产；对局中的财富榜则隐藏地产估值。',
           ]}
@@ -143,6 +143,7 @@ function PropertyChapter() {
           items={[
             '踩到无主城市可以按标价购买；放弃购买会进入公开拍卖。',
             '踩到别人的城市需要支付租金；抵押中的城市不收租。',
+            '基础租金按地价比例计算后统一减少 $5，房屋和旅馆租金也按这个新基础计算。',
             '集齐同一国家的全部城市后，该组基础租金翻倍。',
           ]}
         />
@@ -291,7 +292,7 @@ function EndChapter() {
       <Section no="01" title="两种结束方式">
         <Points
           items={[
-            '第 15 轮结束：所有存活玩家按「现金 + 地产 + 建筑价值」排名，最高者获胜。',
+            '第 30 轮结束：所有存活玩家按「现金 + 地产 + 建筑价值」排名，最高者获胜。',
             '最后生还：其他玩家全部破产时，剩下的玩家立即获胜。',
             '最终结算会显示完整资产；对局过程中的财富榜隐藏地产估值。',
           ]}
@@ -361,7 +362,7 @@ export function RulesPanel({ onClose }: { onClose: () => void }) {
           <div>
             <span className="side-kicker">WORLD TOUR // FIELD MANUAL</span>
             <h2>旅行者规则手册</h2>
-            <p>2–4 人同屏热座 · 15 回合 · 联合阵线版本</p>
+            <p>2–4 人同屏热座 · 30 回合 · 联合阵线版本</p>
           </div>
           <button className="btn ghost sm" onClick={onClose}>
             关闭

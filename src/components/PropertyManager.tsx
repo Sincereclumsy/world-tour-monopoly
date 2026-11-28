@@ -4,6 +4,7 @@ import {
   GROUP_ORDER,
   GROUP_TILES,
   HOTEL_LEVEL,
+  baseRent,
   buildCost,
   houseCost,
   mortgageValue,
@@ -158,7 +159,7 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
                           {mortgaged && <span className="mortgage-tag inline">抵押</span>}
                         </div>
                         <div className="manager-meta">
-                          售价 {money(tile.price ?? 0)} · 基础租金 {money(tile.rent ?? 0)}
+                          售价 {money(tile.price ?? 0)} · 基础租金 {money(baseRent(tile))}
                         </div>
                         <div className="manager-buildings">
                           {level === HOTEL_LEVEL ? (

@@ -1,16 +1,17 @@
 import type { GroupId, TileDef } from './types'
 
-export const START_CASH = 1500
-export const GO_SALARY = 200
+export const START_CASH = 3000
+export const GO_SALARY = 300
 export const JAIL_FINE = 50
 export const TRAVEL_COST = 70
 export const GO_POS = 0
 export const JAIL_POS = 10
-export const MAX_ROUNDS = 15
+export const MAX_ROUNDS = 30
 export const HOTEL_LEVEL = 5
 export const HOUSE_RENT_MULTIPLIER = [1, 3, 5, 8, 11, 15]
 export const MONOPOLY_DIVIDEND_PERCENT = 20
 export const RENT_IMMUNITY_ROUNDS = 2
+export const RENT_REDUCTION = 5
 export const MAINTENANCE_RATE = 0.02
 export const TRADE_BONUS = 50
 export const FORCED_BUY_MULTIPLIERS = [10, 12, 15]
@@ -25,6 +26,11 @@ export const COOPERATION_BUILD_DISCOUNT = 0.85
 
 /** 联合阵线成员名下地产对外收租的倍率。 */
 export const COOPERATION_RENT_MULTIPLIER = 1.2
+
+/** 展示用基础租金：最终租金（含同国集齐）统一减 5。 */
+export function baseRent(tile: TileDef): number {
+  return Math.max(0, (tile.rent ?? 0) - RENT_REDUCTION)
+}
 
 export function houseCost(tile: TileDef): number {
   return Math.round((tile.price ?? 0) * 0.5)

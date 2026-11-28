@@ -1002,9 +1002,13 @@ input:focus-visible {
 }
 
 .turn-round {
-  color: var(--coral);
+  color: #a9473d;
   background: #fff1dd;
   border-color: #e7c7a1;
+  font-family: var(--sans);
+  font-size: clamp(9px, 1.1vmin, 11px);
+  font-weight: 800;
+  letter-spacing: 0.02em;
 }
 
 .turn-cash {
@@ -1172,6 +1176,69 @@ input:focus-visible {
   border-top-color: var(--mustard);
 }
 
+.travel-choice-card {
+  border-top-color: var(--mustard);
+}
+
+.travel-choice-card.is-selecting {
+  border-top-color: var(--teal);
+}
+
+.travel-choice-card .event-actions {
+  flex-wrap: wrap;
+}
+
+.travel-choice-card .event-note {
+  color: #857e6b;
+}
+
+.tile.is-travel-target {
+  cursor: pointer;
+}
+
+.tile.is-travel-target::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  border: 2px solid rgba(217, 93, 78, 0.72);
+  background: rgba(255, 251, 242, 0.04);
+  box-shadow:
+    inset 0 0 20px rgba(217, 93, 78, 0.16),
+    0 0 8px rgba(217, 93, 78, 0.22);
+  animation: travel-tile-pulse 1.25s ease-in-out infinite;
+}
+
+.tile.is-travel-picked::after {
+  border-color: var(--teal);
+  border-width: 3px;
+  background: rgba(47, 122, 118, 0.12);
+  box-shadow:
+    inset 0 0 24px rgba(47, 122, 118, 0.22),
+    0 0 10px rgba(47, 122, 118, 0.25);
+  animation: none;
+}
+
+.tile.is-travel-target:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: -3px;
+}
+
+.board.is-travel-selecting .tile-jail {
+  opacity: 0.48;
+}
+
+@keyframes travel-tile-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 .auction-wait {
   border-color: #c9b693;
   background: #fff8e9;
@@ -1230,8 +1297,42 @@ input:focus-visible {
 }
 
 .round-line {
-  color: #7d7865;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  width: max-content;
+  margin-top: 6px;
+  padding: 4px 9px;
+  border: 1px solid #dbc7a8;
+  border-radius: 999px;
+  background: #f8eedb;
+  color: #817a66;
+  font-family: var(--sans);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.round-line b {
+  color: var(--coral);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.round-line > span {
+  font-family: var(--mono);
   font-size: 9px;
+  color: #918974;
+}
+
+.online-room-line {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: #8c8572;
 }
 
 .wealth-hint {

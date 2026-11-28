@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react'
-import { BOARD, FORCED_BUY_LIMIT, GROUP_INFO, GROUP_TILES, JAIL_FINE } from '../game/board'
+import {
+  BOARD,
+  FORCED_BUY_LIMIT,
+  GROUP_INFO,
+  GROUP_TILES,
+  GO_SALARY,
+  JAIL_FINE,
+  TRAVEL_COST,
+  baseRent,
+} from '../game/board'
 import type { Action, GameState } from '../game/types'
 import { Dice } from './Dice'
 import { playCardDraw } from '../sound'
@@ -15,6 +24,13 @@ interface Props {
   onOpenAcquire: () => void
   online?: boolean
   localPlayerId?: number | null
+  travelSelecting: boolean
+  travelTarget: number | null
+  onBeginTravel: () => void
+  onDeclineTravel: () => void
+  onConfirmTravel: () => void
+  onClearTravelTarget: () => void
+  onCancelTravel: () => void
 }
 
 const money = (value: number) => `$${value.toLocaleString('en-US')}`
@@ -29,6 +45,13 @@ export function CenterPanel({
   onOpenAcquire,
   online = false,
   localPlayerId = null,
+  travelSelecting,
+  travelTarget,
+  onBeginTravel,
+  onDeclineTravel,
+  onConfirmTravel,
+  onClearTravelTarget,
+  onCancelTravel,
 }: Props) {
   const player = state.players[state.current]
   const canControl = !online || localPlayerId === player.id
@@ -77,7 +100,7 @@ export function CenterPanel({
     onNotify({
       kicker: `PURCHASE CONFIRMED · P${player.id + 1}`,
       title: `已买下 ${buyTile.name}`,
-      detail: `${group?.name ?? ''} · 支付 ${money(buyTile.price ?? 0)} · 基础租金 ${money(buyTile.rent ?? 0)}`,
+      detail: `${group?.name ?? ''} · 支付 ${money(buyTile.price ?? 0)} · 基础租金 ${money(baseRent(buyTile))}`,
       color: player.color,
     })
     dispatch({ type: 'BUY' })
@@ -202,7 +225,7 @@ export function CenterPanel({
       </div>
 
       <div className="turn-line">
-        <span className="turn-round">R{String(state.round).padStart(2, '0')}</span>
+        <span className="turn-round">第 {state.round} 回合</span>
         <span
           className="turn-dot"
           style={{ background: player.color, boxShadow: `0 0 12px ${player.color}` }}
@@ -329,7 +352,7 @@ export function CenterPanel({
               售价 <b>{money(buyTile.price ?? 0)}</b>
             </span>
             <span>
-              基础租金 <b>{money(buyTile.rent ?? 0)}</b>
+              基础租金 <b>{money(baseRent(buyTile))}</b>
             </span>
           </div>
           <div className="event-progress">
@@ -414,6 +437,89 @@ export function CenterPanel({
         </div>
       )}
 
+      {!animating && pending?.type === 'travel' && canControl && !travelSelecting && (
+        <div className="event-card travel-choice-card">
+          <div className="event-kicker">TRAVEL DESK · WORLD TOUR</div>
+          <div className="event-title-row">
+            <span className="event-title">旅游</span>
+            <span className="event-en">TRAVEL</span>
+          </div>
+          <div className="event-stats">
+            <span>
+              费用 <b>{money(TRAVEL_COST)}</b>
+            </span>
+            <span>
+              当前现金 <b>{money(player.cash)}</b>
+            </span>
+          </div>
+          <p className="card-draw-text">
+            「支付 {money(TRAVEL_COST)}，任选一个目的地直接到达」
+          </p>
+          <p className="event-note">
+            监狱格不可前往；直接到达不会领取经过起点的工资。
+          </p>
+          <div className="event-actions">
+            <button
+              className="btn primary"
+              disabled={disabled || player.cash < TRAVEL_COST}
+              onClick={onBeginTravel}
+            >
+              支付 {money(TRAVEL_COST)} 旅游
+            </button>
+            <button className="btn ghost" disabled={disabled} onClick={onDeclineTravel}>
+              放弃，留在原地
+            </button>
+          </div>
+          {player.cash < TRAVEL_COST && (
+            <p className="event-note">现金不足 {money(TRAVEL_COST)}，只能放弃旅游。</p>
+          )}
+        </div>
+      )}
+
+      {!animating && pending?.type === 'travel' && canControl && travelSelecting && (
+        <div className="event-card travel-choice-card is-selecting">
+          <div className="event-kicker">TRAVEL DESK · CHOOSING</div>
+          <div className="event-title-row">
+            <span className="event-title">
+              {travelTarget !== null ? BOARD[travelTarget].name : '选择目的地'}
+            </span>
+            <span className="event-en">DESTINATION</span>
+          </div>
+          <p className="event-progress">
+            棋盘上所有非监狱格已高亮闪烁，点击一个目标格。
+          </p>
+          {travelTarget !== null ? (
+            <p className="card-draw-text">
+              前往「{BOARD[travelTarget].name}」，确认后支付 {money(TRAVEL_COST)}。
+            </p>
+          ) : (
+            <p className="card-draw-text">点击棋盘目的地</p>
+          )}
+          <div className="event-actions">
+            <button
+              className="btn primary"
+              disabled={disabled || travelTarget === null || player.cash < TRAVEL_COST}
+              onClick={onConfirmTravel}
+            >
+              确认前往（{money(TRAVEL_COST)}）
+            </button>
+            <button
+              className="btn ghost"
+              disabled={disabled || travelTarget === null}
+              onClick={onClearTravelTarget}
+            >
+              重新选择
+            </button>
+            <button className="btn ghost" disabled={disabled} onClick={onCancelTravel}>
+              返回
+            </button>
+          </div>
+          <p className="event-note">
+            确认后直接抵达目标格；不会领取经过起点的 {money(GO_SALARY)}。
+          </p>
+        </div>
+      )}
+
       {!animating && pending?.type === 'travel' && !canControl && (
         <div className="event-card travel-wait-card">
           <div className="event-kicker">TRAVEL DESK · WORLD TOUR</div>
@@ -421,7 +527,9 @@ export function CenterPanel({
             <span className="event-title">旅游</span>
             <span className="event-en">TRAVEL</span>
           </div>
-          <p className="card-draw-text">「支付 $70，任选一个目的地直接到达」</p>
+          <p className="card-draw-text">
+            「支付 {money(TRAVEL_COST)}，任选一个目的地直接到达」
+          </p>
           <p className="online-card-wait">
             等待 {player.name} 选择旅游目的地，或放弃并留在原地
           </p>
@@ -439,7 +547,7 @@ export function CenterPanel({
         </span>
         <span>
           <i className="hud-dot hud-lime" />
-          起点 +$200
+          起点 +{money(GO_SALARY)}
         </span>
       </div>
     </div>
