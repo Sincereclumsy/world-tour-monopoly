@@ -166,7 +166,9 @@ export function Tile({
         {tile.type === 'tax' && (
           <>
             <span className="tile-name">{tile.name}</span>
-            <span className="tile-price">${tile.amount}</span>
+            <span className="tile-price">
+              {tile.taxMode === 'percent' ? `${tile.taxPercent ?? 5}%` : `$${tile.amount ?? 0}`}
+            </span>
           </>
         )}
 

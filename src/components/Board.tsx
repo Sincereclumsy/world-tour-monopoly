@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { BOARD } from '../game/board'
+import { BOARD, VAT_START } from '../game/board'
 import type { GameState } from '../game/types'
 import { Tile, type TileSide } from './Tile'
 import { TilePreview } from './TilePreview'
@@ -140,7 +140,9 @@ export function Board({
           const renderTile =
             tile.type === 'chance' && state.chanceDeck.length === 0
               ? { ...tile, type: 'chest' as const, name: '命运' }
-              : tile
+              : tile.type === 'tax' && tile.taxMode === 'vat'
+                ? { ...tile, amount: state.vatAmount ?? VAT_START }
+                : tile
 
           return (
             <Tile

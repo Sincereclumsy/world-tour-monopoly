@@ -1,4 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import {
+  INCOME_TAX_PERCENT,
+  VAT_CAP,
+  VAT_START,
+  VAT_STEP,
+} from '../game/board'
 
 type ChapterId = 'start' | 'property' | 'trade' | 'wealth' | 'cooperation' | 'end'
 
@@ -123,7 +129,17 @@ function StartChapter() {
           ]}
         />
       </Section>
-      <Section no="04" title="游戏目标">
+      <Section no="04" title="税务格">
+        <Points
+          items={[
+            `所得税：停在所得税格时，缴纳当前现金的 ${INCOME_TAX_PERCENT}%（四舍五入）；现金越多，缴税越多。所得税格已与左侧机会格互换位置（第 6 格），机会格现在位于第 4 格。`,
+            `增值税：起步 $${VAT_START}；每有一名玩家缴纳一次，下一次税额上调 $${VAT_STEP}，最高 $${VAT_CAP}。棋盘上的增值税格会实时显示当前税额。`,
+            '当前玩家先按现有税额缴纳，缴纳之后再上调；达到上限后不再增加。',
+            '缴税后现金不足会进入负现金补足流程，需要先抵押地产、卖房或交易补回现金，才能继续行动。',
+          ]}
+        />
+      </Section>
+      <Section no="05" title="游戏目标">
         <Points
           items={[
             '达到本局回合上限时按「现金 + 地产 + 建筑价值」排名，资产最高者获胜；2 人 36 轮、3 人 30 轮、4 人 25 轮。',

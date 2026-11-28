@@ -7,8 +7,12 @@ import {
   GROUP_TILES,
   HOTEL_LEVEL,
   HOUSE_RENT_MULTIPLIER,
+  INCOME_TAX_PERCENT,
   RENT_REDUCTION,
   TRAVEL_COST,
+  VAT_CAP,
+  VAT_START,
+  VAT_STEP,
 } from '../game/board'
 import type { GameState } from '../game/types'
 
@@ -77,7 +81,9 @@ export function TilePreview({ state, tileId, style }: Props) {
           : tile.type === 'jail'
             ? '路过探监 · 可保释'
             : tile.type === 'tax'
-              ? `缴纳 ${money(tile.amount ?? 0)}`
+              ? tile.taxMode === 'percent'
+                ? `缴纳当前现金的 ${tile.taxPercent ?? INCOME_TAX_PERCENT}%`
+                : `缴纳 ${money(state.vatAmount ?? VAT_START)} · 每次 +${money(VAT_STEP)}，上限 ${money(VAT_CAP)}`
               : tile.type === 'chance' || tile.type === 'chest'
                 ? '抽取一张卡牌'
                 : '特殊格子'

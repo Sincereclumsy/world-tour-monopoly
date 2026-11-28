@@ -48,6 +48,12 @@ export function nextMaintenanceRound(
   return null
 }
 export const TRADE_BONUS = 100
+/** 所得税按玩家当前现金的比例征收。 */
+export const INCOME_TAX_PERCENT = 5
+/** 增值税起步金额、每次被缴纳后的涨幅与封顶。 */
+export const VAT_START = 30
+export const VAT_STEP = 20
+export const VAT_CAP = 300
 export const FORCED_BUY_MULTIPLIERS = [6, 9, 12]
 export const FORCED_BUY_LIMIT = FORCED_BUY_MULTIPLIERS.length
 export const FORCED_BUY_COMPENSATION_PERCENT = 30
@@ -145,9 +151,15 @@ export const BOARD: TileDef[] = [
   { id: 1, type: 'property', name: '马德里', en: 'MADRID', group: 'spain', price: 60, rent: 6 },
   { id: 2, type: 'chest', name: '命运' },
   { id: 3, type: 'property', name: '巴塞罗那', en: 'BARCELONA', group: 'spain', price: 60, rent: 6 },
-  { id: 4, type: 'tax', name: '所得税', amount: 200 },
+  { id: 4, type: 'chance', name: '机会' },
   { id: 5, type: 'property', name: '里约热内卢', en: 'RIO DE JANEIRO', group: 'brazil', price: 100, rent: 10 },
-  { id: 6, type: 'chance', name: '机会' },
+  {
+    id: 6,
+    type: 'tax',
+    name: '所得税',
+    taxMode: 'percent',
+    taxPercent: INCOME_TAX_PERCENT,
+  },
   { id: 7, type: 'property', name: '圣保罗', en: 'SÃO PAULO', group: 'brazil', price: 100, rent: 10 },
   { id: 8, type: 'property', name: '巴西利亚', en: 'BRASÍLIA', group: 'brazil', price: 120, rent: 12 },
   { id: 9, type: 'property', name: '罗马', en: 'ROME', group: 'italy', price: 140, rent: 14 },
@@ -179,7 +191,13 @@ export const BOARD: TileDef[] = [
   { id: 35, type: 'property', name: '法兰克福', en: 'FRANKFURT', group: 'germany', price: 360, rent: 36 },
   { id: 36, type: 'property', name: '纽约', en: 'NEW YORK', group: 'usa', price: 380, rent: 38 },
   { id: 37, type: 'property', name: '芝加哥', en: 'CHICAGO', group: 'usa', price: 400, rent: 40 },
-  { id: 38, type: 'tax', name: '奢侈税', amount: 100 },
+  {
+    id: 38,
+    type: 'tax',
+    name: '增值税',
+    taxMode: 'vat',
+    amount: VAT_START,
+  },
   { id: 39, type: 'property', name: '洛杉矶', en: 'LOS ANGELES', group: 'usa', price: 420, rent: 42 },
 ]
 

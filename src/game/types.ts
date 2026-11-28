@@ -28,6 +28,9 @@ export interface TileDef {
   price?: number
   rent?: number
   amount?: number
+  /** percent = 按现金比例征收；vat = 使用全局递增税额。 */
+  taxMode?: 'percent' | 'vat'
+  taxPercent?: number
 }
 
 export interface Player {
@@ -157,6 +160,8 @@ export interface GameState {
   blockedTiles: Record<number, number>
   doubleLossArmed: boolean
   doubleGainArmed: boolean
+  /** 增值税当前税额，随每次缴纳上调。 */
+  vatAmount: number
   wealthRanking: WealthEntry[]
   cooperation: Cooperation | null
   cooperationInvite: CooperationInvite | null

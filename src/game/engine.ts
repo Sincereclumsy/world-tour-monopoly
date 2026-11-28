@@ -10,6 +10,7 @@ import {
   GROUP_TILES,
   HOTEL_LEVEL,
   HOUSE_RENT_MULTIPLIER,
+  INCOME_TAX_PERCENT,
   JAIL_FINE,
   JAIL_POS,
   MAINTENANCE_RATE,
@@ -19,6 +20,9 @@ import {
   START_CASH,
   TRADE_BONUS,
   TRAVEL_COST,
+  VAT_CAP,
+  VAT_START,
+  VAT_STEP,
   buildCost,
   forcedBuyMultiplier,
   forcedBuyPrice,
@@ -100,6 +104,7 @@ export function createGame(names: string[], colors: string[]): GameState {
     blockedTiles: {},
     doubleLossArmed: false,
     doubleGainArmed: false,
+    vatAmount: VAT_START,
     wealthRanking: [],
     cooperation: null,
     cooperationInvite: null,
@@ -1297,13 +1302,30 @@ function resolveTile(s: GameState, p: Player, tileId: number, depth: number, ctx
       return
 
     case 'tax': {
-      const amount = tile.amount ?? 0
-      const taxText = `缴纳${tile.name} $${amount}。`
+      const isVat = tile.taxMode === 'vat'
+      const percent = tile.taxPercent ?? INCOME_TAX_PERCENT
+      const amount = isVat
+        ? (s.vatAmount ?? VAT_START)
+        : tile.taxMode === 'percent'
+          ? Math.max(0, Math.round((p.cash * percent) / 100))
+          : (tile.amount ?? 0)
+      const nextVat = isVat ? Math.min(VAT_CAP, amount + VAT_STEP) : null
+      const taxText = isVat
+        ? nextVat !== null && nextVat > amount
+          ? `缴纳${tile.name} $${amount}。${tile.name}上调至 $${nextVat}。`
+          : `缴纳${tile.name} $${amount}。${tile.name}已达到 $${VAT_CAP} 上限。`
+        : tile.taxMode === 'percent'
+          ? `缴纳${tile.name} $${amount}（当前现金的 ${percent}%）。`
+          : `缴纳${tile.name} $${amount}。`
       const fullText = [...ctx.msgs, taxText].filter(Boolean).join(' ')
       const paid = pay(s, p, amount, null, `缴纳${tile.name}`, {
         kind: 'ack',
         text: fullText,
       })
+      if (isVat && nextVat !== null && nextVat > amount) {
+        s.vatAmount = nextVat
+        addLog(s, `${tile.name}上调至 $${nextVat}。`)
+      }
       if (paid) ctx.msgs.push(taxText)
       return
     }
