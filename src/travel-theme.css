@@ -3964,3 +3964,95 @@ input:focus-visible {
     animation: none;
   }
 }
+
+/* keep auction controls visible while the list/map can scroll */
+.auction-head {
+  flex: 0 0 auto;
+}
+
+.auction-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.auction-actions {
+  flex: 0 0 auto;
+  background: #fffaf0;
+}
+
+@media (max-width: 720px) {
+  .auction-panel {
+    width: 96vw;
+    max-height: calc(100dvh - 16px);
+  }
+
+  .auction-head {
+    padding: 13px 16px 4px;
+  }
+
+  .auction-head h2 {
+    font-size: 20px;
+  }
+
+  .auction-layout {
+    gap: 8px;
+    padding: 0 14px 8px;
+  }
+
+  .auction-layout .auction-property {
+    margin-bottom: 8px;
+    padding: 9px 10px;
+  }
+
+  .auction-title {
+    font-size: 16px;
+  }
+
+  .auction-high strong {
+    font-size: 18px;
+  }
+
+  .auction-players {
+    max-height: none;
+  }
+
+  .auction-player {
+    padding: 5px 7px;
+  }
+
+  .auction-actions {
+    padding: 9px 14px max(10px, env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 20px rgba(83, 68, 44, 0.08);
+  }
+
+  .auction-turn {
+    font-size: 10px;
+  }
+
+  .auction-timer {
+    margin-top: 7px;
+  }
+
+  .auction-bid-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-top: 7px;
+  }
+
+  .auction-bid-grid .btn {
+    padding: 9px 0;
+    font-size: 12px;
+  }
+
+  .auction-pass-btn {
+    margin-top: 7px;
+    padding: 9px 0;
+  }
+
+  .auction-step {
+    margin-top: 6px;
+    font-size: 8px;
+    text-align: center;
+  }
+}
