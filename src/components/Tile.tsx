@@ -2,6 +2,7 @@ import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react'
 import { GO_SALARY, GROUP_INFO, HOTEL_LEVEL, baseRent } from '../game/board'
 import type { Player, TileDef } from '../game/types'
 import { Landmark } from './Landmark'
+import { VillaIcon } from './VillaIcon'
 
 export type TileSide = 'bottom' | 'left' | 'top' | 'right' | 'corner'
 
@@ -212,13 +213,19 @@ export function Tile({
 
       {tile.type === 'property' && houses > 0 && (
         <span
-          className={`houses ${houses === HOTEL_LEVEL ? 'is-hotel' : ''}`}
+          className={`houses ${houses === HOTEL_LEVEL ? 'is-hotel' : houses === 4 ? 'is-villa' : ''}`}
           title={
-            houses === HOTEL_LEVEL ? '旅馆' : `${houses} 栋房屋`
+            houses === HOTEL_LEVEL
+              ? '旅馆'
+              : houses === 4
+                ? '4 栋房屋 · 别墅'
+                : `${houses} 栋房屋`
           }
         >
           {houses === HOTEL_LEVEL ? (
             <i className="hotel" />
+          ) : houses === 4 ? (
+            <VillaIcon />
           ) : (
             Array.from({ length: houses }, (_, index) => <i className="house" key={index} />)
           )}

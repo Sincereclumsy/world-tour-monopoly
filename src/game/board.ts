@@ -118,8 +118,17 @@ export function forcedBuyMultiplier(used: number): number {
   ]
 }
 
-export function forcedBuyPrice(tile: TileDef, used: number): number {
-  return (tile.price ?? 0) * forcedBuyMultiplier(used)
+/** 地产当前价值：地价 + 已投入建筑，不含抵押扣减。 */
+export function propertyCurrentValue(tile: TileDef, houses = 0): number {
+  return (tile.price ?? 0) + houseInvestment(tile, houses)
+}
+
+export function forcedBuyPrice(
+  tile: TileDef,
+  used: number,
+  houses = 0,
+): number {
+  return propertyCurrentValue(tile, houses) * forcedBuyMultiplier(used)
 }
 
 export const GROUP_INFO: Record<GroupId, { name: string; en: string; color: string }> = {

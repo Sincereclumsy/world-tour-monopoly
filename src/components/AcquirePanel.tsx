@@ -6,6 +6,7 @@ import {
   GROUP_INFO,
   forcedBuyMultiplier,
   forcedBuyPrice,
+  propertyCurrentValue,
 } from '../game/board'
 import type { Action, GameState, Player, TileDef } from '../game/types'
 import type { ToastInput } from './Toast'
@@ -38,14 +39,15 @@ export function AcquirePanel({ state, player, dispatch, onNotify, onClose }: Pro
   const forceBuy = (tile: TileDef, owner: Player) => {
     if (tile.type !== 'property' || !tile.group) return
     if (remaining <= 0) return
-    const price = forcedBuyPrice(tile, player.forcedBuysUsed)
+    const houses = state.houses[tile.id] ?? 0
+    const price = forcedBuyPrice(tile, player.forcedBuysUsed, houses)
     if (player.cash < price) return
     const compensation = Math.floor((price * FORCED_BUY_COMPENSATION_PERCENT) / 100)
 
     onNotify({
       kicker: `FORCED ACQUISITION · P${player.id + 1}`,
       title: `${player.name} 强制收购 ${tile.name}`,
-      detail: `${multiplier} 倍地价 · 支付 ${money(price)} · ${owner.name} 获得 ${money(compensation)} 补偿`,
+      detail: `${multiplier} 倍当前价值 · 支付 ${money(price)} · ${owner.name} 获得 ${money(compensation)} 补偿`,
       color: player.color,
     })
     dispatch({ type: 'FORCE_BUY', tileId: tile.id })
@@ -71,9 +73,9 @@ export function AcquirePanel({ state, player, dispatch, onNotify, onClose }: Pro
         <div className="manager-body">
           <p className="manager-tip acquire-warning">
             每人每局最多强制收购 {FORCED_BUY_LIMIT} 次，价格分别为{' '}
-            {FORCED_BUY_MULTIPLIERS.join(' / ')} 倍地价；支付金额的{' '}
-            {FORCED_BUY_COMPENSATION_PERCENT}% 补偿给被收购玩家，其余归银行。对方无法拒绝，
-            建筑与抵押状态随地产转移，且不触发垄断分红或免租保护。
+            {FORCED_BUY_MULTIPLIERS.join(' / ')} 倍当前价值（地价 + 建筑投入）；
+            支付金额的 {FORCED_BUY_COMPENSATION_PERCENT}% 补偿给被收购玩家，其余归银行。
+            对方无法拒绝，建筑与抵押状态随地产转移，且不触发垄断分红或免租保护。
           </p>
 
           <div className="acquire-usage">
@@ -81,7 +83,7 @@ export function AcquirePanel({ state, player, dispatch, onNotify, onClose }: Pro
               本局已使用 {used} / {FORCED_BUY_LIMIT} 次
             </span>
             <strong>
-              {remaining > 0 ? `下一次 ${multiplier} 倍地价` : '强制收购次数已用尽'}
+              {remaining > 0 ? `下一次 ${multiplier} 倍当前价值` : '强制收购次数已用尽'}
             </strong>
           </div>
 
@@ -109,12 +111,13 @@ export function AcquirePanel({ state, player, dispatch, onNotify, onClose }: Pro
 
               {tiles.map((tile) => {
                 const group = tile.group ? GROUP_INFO[tile.group] : null
-                const price = forcedBuyPrice(tile, used)
+                const houses = state.houses[tile.id] ?? 0
+                const currentValue = propertyCurrentValue(tile, houses)
+                const price = forcedBuyPrice(tile, used, houses)
                 const compensation = Math.floor(
                   (price * FORCED_BUY_COMPENSATION_PERCENT) / 100,
                 )
                 const bankCut = price - compensation
-                const houses = state.houses[tile.id] ?? 0
                 const mortgaged = state.mortgaged[tile.id]
                 const blocked = (state.blockedTiles[tile.id] ?? 0) > state.round
                 const affordable =
@@ -137,17 +140,19 @@ export function AcquirePanel({ state, player, dispatch, onNotify, onClose }: Pro
                         {blocked && <span className="mortgage-tag inline">封锁</span>}
                       </div>
                       <div className="acquire-meta">
-                        {group?.name ?? '世界城市'} · 地价 {money(tile.price ?? 0)}
+                        {group?.name ?? '世界城市'} · 当前价值 {money(currentValue)}
                         {houses === 5
                           ? ' · 旅馆'
-                          : houses > 0
-                            ? ` · ${houses} 栋房屋`
-                            : ' · 空地'}
+                          : houses === 4
+                            ? ' · 别墅'
+                            : houses > 0
+                              ? ` · ${houses} 栋房屋`
+                              : ' · 空地'}
                       </div>
                     </div>
                     <div className="acquire-price">
                       <span>
-                        强制价格 · {multiplier} 倍
+                        强制价格 · {multiplier} 倍当前价值
                       </span>
                       <strong>{money(price)}</strong>
                       <small>
@@ -171,7 +176,7 @@ export function AcquirePanel({ state, player, dispatch, onNotify, onClose }: Pro
         <footer className="manager-foot">
           <span>
             强制收购无法被拒绝；最多 {FORCED_BUY_LIMIT} 次，价格依次为{' '}
-            {FORCED_BUY_MULTIPLIERS.join(' / ')} 倍地价
+            {FORCED_BUY_MULTIPLIERS.join(' / ')} 倍当前价值
           </span>
           <button className="btn ghost sm" onClick={onClose}>
             关闭

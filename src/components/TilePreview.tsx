@@ -128,11 +128,13 @@ export function TilePreview({ state, tileId, style }: Props) {
           <div className="tile-preview-meta">
             {houses === HOTEL_LEVEL
               ? '旅馆'
-              : houses > 0
-                ? `${houses} 栋房屋`
-                : groupComplete
-                  ? '集齐同国 · 租金翻倍'
-                  : '未集齐同国'}
+              : houses === 4
+                ? '4 栋房屋 · 别墅'
+                : houses > 0
+                  ? `${houses} 栋房屋`
+                  : groupComplete
+                    ? '集齐同国 · 租金翻倍'
+                    : '未集齐同国'}
             {hasRentShare ? ' · 含垄断分红' : ''}
             {blocked ? ' · 封锁中' : ''}
           </div>

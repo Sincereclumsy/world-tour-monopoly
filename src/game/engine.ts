@@ -27,6 +27,7 @@ import {
   forcedBuyMultiplier,
   forcedBuyPrice,
   houseInvestment,
+  propertyCurrentValue,
   maintenanceIntervalFor,
   maxRoundsFor,
   mortgageValue,
@@ -878,7 +879,9 @@ function doForceBuy(s: GameState, tileId: number): GameState {
   if (!owner || owner.bankrupt) return s
 
   const multiplier = forcedBuyMultiplier(buyer.forcedBuysUsed)
-  const price = forcedBuyPrice(tile, buyer.forcedBuysUsed)
+  const houses = s.houses[tileId] ?? 0
+  const currentValue = propertyCurrentValue(tile, houses)
+  const price = forcedBuyPrice(tile, buyer.forcedBuysUsed, houses)
   if (buyer.cash < price) return s
 
   const compensation = Math.floor((price * FORCED_BUY_COMPENSATION_PERCENT) / 100)
@@ -890,7 +893,7 @@ function doForceBuy(s: GameState, tileId: number): GameState {
   s.ownership[tileId] = buyer.id
   addLog(
     s,
-    `${buyer.name} 以 $${price}（${multiplier} 倍地价）强制收购了 ${owner.name} 的「${tile.name}」；${owner.name} 获得 $${compensation} 补偿，银行收取 $${bankCut}。`,
+    `${buyer.name} 以 $${price}（当前价值 $${currentValue} 的 ${multiplier} 倍）强制收购了 ${owner.name} 的「${tile.name}」；${owner.name} 获得 $${compensation} 补偿，银行收取 $${bankCut}。`,
   )
   return s
 }

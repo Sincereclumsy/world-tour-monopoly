@@ -664,14 +664,83 @@ input:focus-visible {
   box-shadow: none;
 }
 
+.houses {
+  top: 2px;
+  left: 2px;
+  gap: 1.5px;
+}
+
+/* 避开城市色带：底边格放色带下方，顶边格放色带上方，侧边格避开右侧/左侧色带。 */
+.side-bottom .houses {
+  top: calc(15% + 2px);
+  left: 3px;
+}
+
+.side-top .houses {
+  top: auto;
+  bottom: calc(15% + 2px);
+  left: 3px;
+}
+
+.side-left .houses {
+  top: 3px;
+  left: 3px;
+}
+
+.side-right .houses {
+  top: 3px;
+  left: calc(15% + 2px);
+}
+
 .house {
-  background: #5f8a5b;
-  box-shadow: 0 1px 2px rgba(54, 74, 51, 0.28);
+  width: 8px;
+  height: 8px;
+  background:
+    radial-gradient(circle at 50% 67%, #5b3d1c 0 1.1px, transparent 1.4px),
+    linear-gradient(180deg, #ffe6a5 0%, #e0a43a 100%);
+  clip-path: polygon(50% 0, 100% 42%, 86% 42%, 86% 100%, 14% 100%, 14% 42%, 0 42%);
+  box-shadow: none;
+  filter: drop-shadow(0 0 1px rgba(74, 53, 24, 0.9));
+}
+
+.villa {
+  display: block;
+  width: 20px;
+  height: 13px;
+  overflow: visible;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 0 1px rgba(74, 53, 24, 0.55));
 }
 
 .hotel {
-  background: var(--coral);
-  box-shadow: 0 1px 2px rgba(116, 62, 47, 0.28);
+  width: 15px;
+  height: 11px;
+  border-radius: 2px;
+  background:
+    radial-gradient(circle at 24% 28%, #fffaf0 0 1.4px, transparent 1.7px),
+    radial-gradient(circle at 50% 28%, #fffaf0 0 1.4px, transparent 1.7px),
+    radial-gradient(circle at 76% 28%, #fffaf0 0 1.4px, transparent 1.7px),
+    radial-gradient(circle at 24% 60%, #fffaf0 0 1.4px, transparent 1.7px),
+    radial-gradient(circle at 50% 60%, #fffaf0 0 1.4px, transparent 1.7px),
+    radial-gradient(circle at 76% 60%, #fffaf0 0 1.4px, transparent 1.7px),
+    linear-gradient(180deg, #e77962 0%, #c94a3d 100%);
+  box-shadow: none;
+  filter: drop-shadow(0 0 1px rgba(74, 53, 24, 0.7));
+}
+
+.manager-buildings .house {
+  width: 9px;
+  height: 9px;
+}
+
+.manager-buildings .villa {
+  width: 25px;
+  height: 16px;
+}
+
+.manager-buildings .hotel {
+  width: 19px;
+  height: 13px;
 }
 
 .mortgage-tag {

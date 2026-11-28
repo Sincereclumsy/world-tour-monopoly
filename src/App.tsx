@@ -421,7 +421,11 @@ export default function App() {
       const info = tile.group ? GROUP_INFO[tile.group] : null
       const newLevel = (game.houses[action.tileId] ?? 0) + 1
       const levelText =
-        newLevel === HOTEL_LEVEL ? '建起了旅馆' : `建起第 ${newLevel} 栋房屋`
+        newLevel === HOTEL_LEVEL
+          ? '建起了旅馆'
+          : newLevel === 4
+            ? '建起了别墅'
+            : `建起第 ${newLevel} 栋房屋`
       celebrate({
         kind: 'build',
         title: tile.name,
@@ -444,7 +448,8 @@ export default function App() {
       const owner = ownerId !== null ? game.players[ownerId] : null
       const info = tile.group ? GROUP_INFO[tile.group] : null
       const multiplier = forcedBuyMultiplier(buyer.forcedBuysUsed)
-      const price = forcedBuyPrice(tile, buyer.forcedBuysUsed)
+      const houses = game.houses[action.tileId] ?? 0
+      const price = forcedBuyPrice(tile, buyer.forcedBuysUsed, houses)
       const compensation = Math.floor(
         (price * FORCED_BUY_COMPENSATION_PERCENT) / 100,
       )
@@ -452,7 +457,7 @@ export default function App() {
         kind: 'forced',
         title: tile.name,
         subtitle: `${buyer.name} 强制收购${owner ? ` · ${owner.name}` : ''}`,
-        detail: `${multiplier} 倍地价 · 支付 ${money(price)} · 对方补偿 ${money(compensation)}`,
+        detail: `${multiplier} 倍当前价值 · 支付 ${money(price)} · 对方补偿 ${money(compensation)}`,
         accent: info?.color ?? buyer.color,
         playerColor: buyer.color,
       })

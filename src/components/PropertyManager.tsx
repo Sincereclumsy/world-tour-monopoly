@@ -12,6 +12,7 @@ import {
 } from '../game/board'
 import type { Action, GameState, Player } from '../game/types'
 import type { ToastInput } from './Toast'
+import { VillaIcon } from './VillaIcon'
 
 interface Props {
   state: GameState
@@ -146,7 +147,9 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
                   const buildLabel =
                     level === HOTEL_LEVEL - 1
                       ? `${partnerOwned ? '代建旅馆' : '建旅馆'} ${money(cost)}`
-                      : `${partnerOwned ? '代建' : '建'}第 ${level + 1} 栋 ${money(cost)}`
+                      : level === 3
+                        ? `${partnerOwned ? '代建别墅' : '建别墅'} ${money(cost)}`
+                        : `${partnerOwned ? '代建' : '建'}第 ${level + 1} 栋 ${money(cost)}`
 
                   return (
                     <div
@@ -169,6 +172,8 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
                         <div className="manager-buildings">
                           {level === HOTEL_LEVEL ? (
                             <i className="hotel" />
+                          ) : level === 4 ? (
+                            <VillaIcon />
                           ) : (
                             Array.from({ length: level }, (_, index) => (
                               <i className="house" key={index} />
@@ -177,9 +182,11 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
                           <span>
                             {level === HOTEL_LEVEL
                               ? '旅馆'
-                              : level > 0
-                                ? `${level}/5 栋房屋`
-                                : '空地'}
+                              : level === 4
+                                ? '4/5 栋房屋 · 别墅'
+                                : level > 0
+                                  ? `${level}/5 栋房屋`
+                                  : '空地'}
                           </span>
                         </div>
                       </div>
@@ -197,7 +204,11 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
                               title: partnerOwned
                                 ? `代 ${partner!.name} 建造 ${tile.name}`
                                 : `${tile.name} · ${
-                                    level + 1 === HOTEL_LEVEL ? '旅馆' : `${level + 1} 栋房屋`
+                                    level + 1 === HOTEL_LEVEL
+                                      ? '旅馆'
+                                      : level + 1 === 4
+                                        ? '别墅'
+                                        : `${level + 1} 栋房屋`
                                   }`,
                               detail: partnerOwned
                                 ? `支付 ${money(cost)} · 联合代建 85%`
