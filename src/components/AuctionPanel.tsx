@@ -240,7 +240,7 @@ export function AuctionPanel({
               highlight={{ [tile.id]: group?.color ?? '#D9A441' }}
               title="拍卖地图"
               focusLabel={`拍卖 · ${tile.name}`}
-              caption="高亮 = 本次拍卖地产"
+              caption="前两字 = 城市 · 底色 = 所属玩家 · 高亮 = 拍卖地产"
             />
           </aside>
         </div>

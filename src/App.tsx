@@ -91,6 +91,7 @@ export default function App() {
   const [travelSelecting, setTravelSelecting] = useState(false)
   const [travelTarget, setTravelTarget] = useState<number | null>(null)
   const [travelUsePass, setTravelUsePass] = useState(false)
+  const [debtReveal, setDebtReveal] = useState(false)
   const [toast, setToast] = useState<ToastData | null>(null)
   const [celebration, setCelebration] = useState<CelebrationData | null>(null)
   const [muted, setMuted] = useState(() => {
@@ -518,6 +519,19 @@ export default function App() {
     }
   }, [game?.pending?.type, game?.current, game?.phase])
 
+  useEffect(() => {
+    if (game?.pending?.type !== 'deficit') {
+      setDebtReveal(false)
+      return
+    }
+    if (animating) {
+      setDebtReveal(false)
+      return
+    }
+    const timer = window.setTimeout(() => setDebtReveal(true), 1600)
+    return () => window.clearTimeout(timer)
+  }, [game?.pending?.type, animating])
+
   const beginTravel = (usePass: boolean) => {
     if (!game) return
     const player = game.players[game.current]
@@ -727,6 +741,7 @@ export default function App() {
         )}
 
         {game.pending?.type === 'deficit' &&
+          debtReveal &&
           !trading &&
           !online.incomingTrade &&
           !online.incomingCooperation &&

@@ -553,7 +553,7 @@ export function CenterPanel({
                   ? `目的地 · ${BOARD[travelTarget].name}`
                   : '待选择目的地'
               }
-              caption="点击棋盘上的高亮格子选择目的地"
+              caption="前两字 = 城市 · 底色 = 所属玩家 · 点击棋盘格选择"
             />
           </div>
           <div className="event-actions">

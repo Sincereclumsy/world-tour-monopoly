@@ -3411,6 +3411,32 @@ input:focus-visible {
   font-weight: 400;
 }
 
+.mini-board-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 9px;
+  margin-top: 6px;
+  color: #6e634f;
+  font-size: 8px;
+  line-height: 1.2;
+}
+
+.mini-board-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.mini-board-legend i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border: 1px solid rgba(255, 250, 240, 0.9);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(83, 68, 44, 0.16);
+}
+
 .mini-board-card figcaption {
   margin-top: 7px;
   color: #988d77;
@@ -3436,7 +3462,7 @@ input:focus-visible {
 
 .auction-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 230px;
+  grid-template-columns: minmax(0, 1fr) 280px;
   gap: 14px;
   align-items: start;
   padding: 0 24px 12px;
@@ -3464,7 +3490,7 @@ input:focus-visible {
 .trade-confirm-layout,
 .trade-watch-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 230px;
+  grid-template-columns: minmax(0, 1fr) 300px;
   gap: 14px;
   align-items: start;
 }
@@ -3549,7 +3575,7 @@ input:focus-visible {
 
   .trade-board-aside,
   .trade-watch-map {
-    width: min(250px, 100%);
+    width: min(300px, 100%);
     margin: 0 auto;
   }
 }
@@ -3561,7 +3587,7 @@ input:focus-visible {
   }
 
   .auction-map {
-    width: min(250px, 100%);
+    width: min(280px, 100%);
     margin: 0 auto;
   }
 
@@ -3862,6 +3888,12 @@ input:focus-visible {
   text-align: center;
 }
 
+.travel-mini-map .mini-board-legend {
+  gap: 2px 6px;
+  margin-top: 4px;
+  font-size: 6.5px;
+}
+
 @media (max-width: 720px) {
   .travel-mini-map {
     width: min(150px, 100%);
@@ -3869,7 +3901,7 @@ input:focus-visible {
 }
 
 .travel-mini-map {
-  width: min(118px, 100%);
+  width: min(160px, 100%);
 }
 
 .travel-mini-map .mini-board-card figcaption {
@@ -4205,4 +4237,28 @@ input:focus-visible {
 
 .global-effect-line {
   color: var(--coral-deep);
+}
+
+.mini-board-name {
+  position: relative;
+  z-index: 1;
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: #363b33;
+  font-size: 7px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.mini-board-name.is-owned {
+  color: #fffaf0;
+  text-shadow: 0 1px 1px rgba(36, 39, 32, 0.45);
+}
+
+.travel-mini-map .mini-board-name {
+  font-size: 5.5px;
 }

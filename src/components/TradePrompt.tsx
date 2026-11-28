@@ -115,7 +115,7 @@ export function TradePrompt({ state, offer, onAccept, onDecline }: Props) {
                 state={state}
                 highlight={highlight}
                 title="交易地图"
-                caption={`青边 = ${from.name} 给出 · 红边 = ${to.name} 给出`}
+                caption={`前两字 = 城市 · 青边 = ${from.name} 给出 · 红边 = ${to.name} 收进 · 底色 = 归属`}
               />
             </aside>
           </div>

@@ -124,7 +124,7 @@ export function TradeWatchPanel({ state, offer, localPlayerId = null }: Props) {
               state={state}
               highlight={highlight}
               title="交易地图"
-              caption="青边 = 发起方给出 · 红边 = 对方给出"
+              caption="前两字 = 城市 · 青边 = 发起方给出 · 红边 = 对方收进 · 底色 = 归属"
             />
           </aside>
         </div>

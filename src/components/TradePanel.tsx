@@ -454,7 +454,7 @@ export function TradePanel({
                     state={state}
                     highlight={mapHighlight}
                     title="交易地图"
-                    caption={`青边 = ${player.name} 给出 · 红边 = ${partner.name} 给出`}
+                    caption={`前两字 = 城市 · 青边 = ${player.name} 给出 · 红边 = ${partner.name} 收进 · 底色 = 归属`}
                   />
                 </aside>
               </div>
@@ -535,7 +535,7 @@ export function TradePanel({
                   state={state}
                   highlight={mapHighlight}
                   title="交易地图"
-                  caption={`青边 = ${player.name} 给出 · 红边 = ${partner.name} 给出`}
+                  caption={`前两字 = 城市 · 青边 = ${player.name} 给出 · 红边 = ${partner.name} 收进 · 底色 = 归属`}
                 />
               </aside>
             </div>
