@@ -171,6 +171,8 @@ for (let gameIndex = 0; gameIndex < 200; gameIndex += 1) {
         } else {
           state = reduce(state, { type: 'AUCTION_PASS' })
         }
+      } else if (state.pending?.type === 'maintenance') {
+        state = reduce(state, { type: 'CONFIRM_MAINTENANCE' })
       } else if (state.pending?.type === 'ack') {
         state = reduce(state, { type: 'END_TURN' })
       } else {

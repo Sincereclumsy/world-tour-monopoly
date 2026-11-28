@@ -297,6 +297,8 @@ export function useOnlineRoom(
         normalized = { ...action, bidderId: senderId }
       } else if (action.type === 'END_COOPERATION') {
         if (game.current !== senderId || action.playerId !== senderId) return
+      } else if (action.type === 'CONFIRM_MAINTENANCE') {
+        if (game.pending?.type !== 'maintenance') return
       } else if (action.type === 'START_COOPERATION' || action.type === 'REJECT_COOPERATION') {
         return
       } else if (action.type === 'TRADE') {

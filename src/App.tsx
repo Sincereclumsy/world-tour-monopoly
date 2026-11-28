@@ -11,6 +11,7 @@ import {
 import { CooperationPanel } from './components/CooperationPanel'
 import { CooperationPrompt } from './components/CooperationPrompt'
 import { GameOver } from './components/GameOver'
+import { MaintenanceDialog } from './components/MaintenanceDialog'
 import { OnlineLobby } from './components/OnlineLobby'
 import { PropertyManager } from './components/PropertyManager'
 import { RulesPanel } from './components/RulesPanel'
@@ -97,7 +98,6 @@ export default function App() {
   })
   const toastId = useRef(0)
   const celebrationId = useRef(0)
-  const lastRound = useRef<number | null>(null)
   const previousGame = useRef<GameState | null>(null)
   const pendingCelebration = useRef<CelebrationInput | null>(null)
 
@@ -131,18 +131,6 @@ export default function App() {
   }, [game?.phase])
 
   useEffect(() => {
-    const round = game?.round ?? null
-    if (round === null) {
-      lastRound.current = null
-      return
-    }
-    if (lastRound.current !== null && round !== lastRound.current) {
-      playMaintenance()
-    }
-    lastRound.current = round
-  }, [game?.round])
-
-  useEffect(() => {
     setManaging(false)
     setTrading(false)
     setAcquiring(false)
@@ -171,6 +159,21 @@ export default function App() {
       return
     }
     if (previous === game) return
+
+    if (previous.pending?.type === 'maintenance' && game.pending?.type !== 'maintenance') {
+      playMaintenance()
+      if (game.phase !== 'gameover') {
+        const total = previous.pending.fees.reduce((sum, fee) => sum + fee.amount, 0)
+        toastId.current += 1
+        setToast({
+          id: toastId.current,
+          kicker: 'ROUND TAX PAID',
+          title: '地产维护费已扣除',
+          detail: `共 ${money(total)} · 第 ${previous.pending.round} 回合开始`,
+          color: '#C9973E',
+        })
+      }
+    }
 
     if (
       previous.pending?.type === 'auction' &&
@@ -673,6 +676,10 @@ export default function App() {
             online={onlineActive}
             localPlayerId={online.localPlayerId}
           />
+        )}
+
+        {game.pending?.type === 'maintenance' && (
+          <MaintenanceDialog state={game} dispatch={dispatch} />
         )}
 
         {cooperationDialog &&

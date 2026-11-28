@@ -73,6 +73,13 @@ export interface WealthEntry {
   total: number
 }
 
+export interface MaintenanceFee {
+  playerId: number
+  amount: number
+  cash: number
+  tileCount: number
+}
+
 export type Pending =
   | { type: 'buy'; tileId: number; note: string }
   | { type: 'ack'; text: string }
@@ -93,6 +100,7 @@ export type Pending =
       step: number
     }
   | { type: 'travel'; tileId: number; note: string }
+  | { type: 'maintenance'; round: number; fees: MaintenanceFee[] }
   | null
 
 export interface GameState {
@@ -145,6 +153,7 @@ export type Action =
   | { type: 'FORCE_BUY'; tileId: number }
   | { type: 'TRAVEL'; tileId: number }
   | { type: 'TRAVEL_DECLINE' }
+  | { type: 'CONFIRM_MAINTENANCE' }
   | { type: 'START_COOPERATION'; initiatorId: number; partnerId: number }
   | { type: 'REJECT_COOPERATION'; initiatorId: number; partnerId: number }
   | { type: 'END_COOPERATION'; playerId: number }

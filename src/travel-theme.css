@@ -2803,3 +2803,222 @@ input:focus-visible {
 }
 
 
+
+/* --------------------------- maintenance confirmation -------------------- */
+
+.maintenance-overlay {
+  z-index: 80;
+  background: rgba(74, 66, 49, 0.46);
+  -webkit-backdrop-filter: blur(9px) saturate(0.9);
+  backdrop-filter: blur(9px) saturate(0.9);
+}
+
+.maintenance-panel {
+  width: min(580px, 94vw);
+  border-top: 4px solid var(--mustard);
+  animation: maintenance-pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.maintenance-head {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(217, 164, 65, 0.16), transparent 45%),
+    linear-gradient(180deg, rgba(255, 250, 240, 0.8), rgba(247, 236, 216, 0.25));
+}
+
+.maintenance-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 62px;
+  height: 62px;
+  border: 2px dashed rgba(217, 93, 78, 0.58);
+  border-radius: 50%;
+  color: var(--coral);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  opacity: 0.82;
+  transform: rotate(-9deg);
+}
+
+.maintenance-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.maintenance-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 16px;
+  border: 1px dashed #d6bd91;
+  border-radius: 14px;
+  background:
+    linear-gradient(135deg, rgba(217, 164, 65, 0.1), transparent 58%),
+    #f9efdd;
+}
+
+.maintenance-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.maintenance-summary span {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #8c7d61;
+}
+
+.maintenance-summary strong {
+  color: var(--coral);
+  font-family: var(--display);
+  font-size: 34px;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+}
+
+.maintenance-summary p {
+  max-width: 250px;
+  margin: 0;
+  color: #7d735f;
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: right;
+}
+
+.maintenance-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.maintenance-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border: 1px solid #ded0b8;
+  border-radius: 14px;
+  background: #fffaf0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.maintenance-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border: 2px solid #fffaf0;
+  border-radius: 50%;
+  color: #fffaf0;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 3px 8px rgba(83, 68, 44, 0.18);
+}
+
+.maintenance-player {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.maintenance-player strong {
+  color: var(--ink);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+.maintenance-player span {
+  color: #8b816d;
+  font-size: 10.5px;
+}
+
+.maintenance-warn {
+  margin-top: 2px;
+  color: var(--coral);
+  font-size: 10px;
+  font-style: normal;
+  line-height: 1.4;
+}
+
+.maintenance-amount {
+  flex: 0 0 auto;
+  color: var(--coral);
+  font-family: var(--display);
+  font-size: 23px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.maintenance-note {
+  margin: 0;
+  padding: 9px 12px;
+  border-left: 3px solid var(--mustard);
+  border-radius: 0 8px 8px 0;
+  background: #f5ead5;
+  color: #7d735f;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.maintenance-foot {
+  gap: 16px;
+}
+
+.maintenance-foot > span {
+  max-width: 250px;
+  line-height: 1.5;
+}
+
+@keyframes maintenance-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 620px) {
+  .maintenance-summary {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .maintenance-summary p {
+    max-width: none;
+    text-align: left;
+  }
+
+  .maintenance-foot {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .maintenance-foot .btn {
+    width: 100%;
+  }
+
+  .maintenance-stamp {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .maintenance-panel {
+    animation: none;
+  }
+}

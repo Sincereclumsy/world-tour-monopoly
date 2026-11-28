@@ -39,6 +39,10 @@ async function hasOverlay() {
   return page.evaluate(() => Boolean(document.querySelector('.overlay')))
 }
 
+async function hasMaintenanceDialog() {
+  return page.evaluate(() => Boolean(document.querySelector('.maintenance-overlay')))
+}
+
 async function resolvePending() {
   return page.evaluate(() => {
     const buttons = [...document.querySelectorAll('button')]
@@ -86,6 +90,12 @@ let actions = 0
 
 for (let i = 0; i < 400; i += 1) {
   if (await hasOverlay()) break
+
+  if (await hasMaintenanceDialog()) {
+    await clickByText('确认扣除')
+    await wait(600)
+    continue
+  }
 
   if (!jailShot) {
     const jail = await page.evaluate(() => {

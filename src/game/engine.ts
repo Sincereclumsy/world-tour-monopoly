@@ -32,6 +32,7 @@ import type {
   Cooperation,
   GameState,
   GroupId,
+  MaintenanceFee,
   Pending,
   Player,
   TileDef,
@@ -214,6 +215,8 @@ export function reduce(state: GameState, action: Action): GameState {
       return doTravel(s, action.tileId)
     case 'TRAVEL_DECLINE':
       return doDeclineTravel(s)
+    case 'CONFIRM_MAINTENANCE':
+      return doConfirmMaintenance(s)
     case 'START_COOPERATION':
       return doStartCooperation(s, action)
     case 'REJECT_COOPERATION':
@@ -894,6 +897,26 @@ function endTurnOrContinue(s: GameState) {
   advance(s)
 }
 
+function doConfirmMaintenance(s: GameState): GameState {
+  if (s.phase !== 'pending' || s.pending?.type !== 'maintenance') return s
+
+  const pending = s.pending
+  s.pending = null
+  s.rentImmunities = s.rentImmunities.filter((entry) => entry.expiresRound > s.round)
+
+  for (const fee of pending.fees) {
+    const player = s.players[fee.playerId]
+    if (!player || player.bankrupt) continue
+
+    pay(s, player, fee.amount, null, '缴纳地产维护费')
+    if ((s.phase as GameState['phase']) === 'gameover') return s
+  }
+
+  refreshWealthRanking(s)
+  finishAdvance(s)
+  return s
+}
+
 function advance(s: GameState) {
   s.extraRoll = false
   s.doublesCount = 0
@@ -904,10 +927,20 @@ function advance(s: GameState) {
   s.round = Math.min(s.maxRounds, Math.floor(s.turnCount / s.players.length) + 1)
 
   if (s.round !== previousRound) {
-    chargeMaintenance(s)
-    if (s.phase === 'gameover') return
+    const fees = collectMaintenanceFees(s)
+    if (fees.length > 0) {
+      s.pending = { type: 'maintenance', round: s.round, fees }
+      s.phase = 'pending'
+      return
+    }
     refreshWealthRanking(s)
   }
+
+  finishAdvance(s)
+}
+
+function finishAdvance(s: GameState) {
+  if (s.phase === 'gameover') return
 
   if (s.turnCount >= s.maxRounds * s.players.length) {
     endByAssets(s)
@@ -926,31 +959,36 @@ function advance(s: GameState) {
   addLog(s, `轮到 ${s.players[next].name}。`)
 }
 
-function maintenanceFor(s: GameState, player: Player): number {
-  let total = 0
+function collectMaintenanceFees(s: GameState): MaintenanceFee[] {
+  const fees: MaintenanceFee[] = []
+
+  for (const player of s.players) {
+    if (player.bankrupt) continue
+    const { amount, tileCount } = maintenanceFor(s, player)
+    if (amount <= 0) continue
+    fees.push({ playerId: player.id, amount, cash: player.cash, tileCount })
+  }
+
+  return fees
+}
+
+function maintenanceFor(
+  s: GameState,
+  player: Player,
+): { amount: number; tileCount: number } {
+  let amount = 0
+  let tileCount = 0
 
   for (const tile of BOARD) {
     if (tile.type !== 'property' || s.ownership[tile.id] !== player.id) continue
     if (tile.group && groupCompleteFor(s, tile.group, player.id)) {
       continue
     }
-    total += Math.max(1, Math.round((tile.price ?? 0) * MAINTENANCE_RATE))
+    amount += Math.max(1, Math.round((tile.price ?? 0) * MAINTENANCE_RATE))
+    tileCount += 1
   }
 
-  return total
-}
-
-function chargeMaintenance(s: GameState) {
-  s.rentImmunities = s.rentImmunities.filter((entry) => entry.expiresRound > s.round)
-
-  for (const player of s.players) {
-    if (player.bankrupt) continue
-    const fee = maintenanceFor(s, player)
-    if (fee <= 0) continue
-
-    pay(s, player, fee, null, '缴纳地产维护费')
-    if (s.phase === 'gameover') return
-  }
+  return { amount, tileCount }
 }
 
 function endByAssets(s: GameState) {
