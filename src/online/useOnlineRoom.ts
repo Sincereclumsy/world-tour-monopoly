@@ -88,6 +88,7 @@ export interface OnlineRoom {
   localPlayerId: number | null
   localSeat: number | null
   error: string | null
+  connectionNotice: string | null
   createRoom: (name: string) => void
   joinRoom: (code: string, name: string) => void
   toggleReady: (ready: boolean) => void
@@ -113,6 +114,7 @@ export function useOnlineRoom(
   const [localPlayerId, setLocalPlayerId] = useState<number | null>(null)
   const [localSeat, setLocalSeat] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [connectionNotice, setConnectionNotice] = useState<string | null>(null)
   const [incomingCooperation, setIncomingCooperation] =
     useState<CooperationOffer | null>(null)
   const [incomingTrade, setIncomingTrade] = useState<TradeOffer | null>(null)
@@ -223,6 +225,7 @@ export function useOnlineRoom(
         setIncomingCooperation(null)
         setIncomingTrade(null)
         setWatchingTrade(null)
+        setConnectionNotice(null)
         setError(null)
       }
       if (closeGame) gameCallbackRef.current(null)
@@ -390,6 +393,7 @@ export function useOnlineRoom(
     setIncomingCooperation(null)
     setIncomingTrade(null)
     setWatchingTrade(null)
+    setConnectionNotice(null)
     setPhase('playing')
     setError(null)
     gameCallbackRef.current(state)
@@ -853,6 +857,7 @@ export function useOnlineRoom(
   const createRoom = useCallback(
     (rawName: string) => {
       resetSession(false)
+      setConnectionNotice(null)
       setError(null)
       setPhase('creating')
       setIsHost(true)
@@ -889,8 +894,35 @@ export function useOnlineRoom(
       }
       hostRef.current = session
 
+      let signalReconnectTimer: number | null = null
+      const tryReconnectSignal = () => {
+        if (hostRef.current !== session || session.peer.destroyed) return
+        if (!session.peer.disconnected) {
+          setConnectionNotice(null)
+          return
+        }
+        setConnectionNotice('联机信令中断，正在尝试重连…')
+        try {
+          session.peer.reconnect()
+        } catch {
+          // peer may already be closing; retry below
+        }
+        if (signalReconnectTimer === null) {
+          signalReconnectTimer = window.setTimeout(() => {
+            signalReconnectTimer = null
+            tryReconnectSignal()
+          }, 3000)
+        }
+      }
+
       peer.on('open', () => {
         if (hostRef.current !== session) return
+        if (signalReconnectTimer !== null) {
+          window.clearTimeout(signalReconnectTimer)
+          signalReconnectTimer = null
+        }
+        setConnectionNotice(null)
+        if (session.game) return
         setPhase('lobby')
         broadcastLobby()
       })
@@ -925,12 +957,24 @@ export function useOnlineRoom(
 
       peer.on('error', (err) => {
         if (hostRef.current !== session) return
+        if (
+          err.type === 'network' ||
+          err.type === 'server-error' ||
+          err.type === 'socket-error'
+        ) {
+          tryReconnectSignal()
+          return
+        }
+
         const message =
           err.type === 'unavailable-id'
             ? '房间码冲突了，请重新创建房间。'
-            : err.type === 'network'
-              ? '连接联机服务器失败，请检查网络。'
-              : '联机房间创建失败，请重试。'
+            : '联机房间创建失败，请重试。'
+        if (signalReconnectTimer !== null) {
+          window.clearTimeout(signalReconnectTimer)
+          signalReconnectTimer = null
+        }
+        setConnectionNotice(null)
         if (session.game) {
           for (const guest of session.guests) {
             if (guest.connected) {
@@ -952,21 +996,7 @@ export function useOnlineRoom(
 
       peer.on('disconnected', () => {
         if (hostRef.current !== session) return
-        if (session.game) {
-          for (const guest of session.guests) {
-            if (guest.connected) {
-              try {
-                guest.conn.send({ type: 'host_left' } satisfies HostToClientMessage)
-              } catch {
-                // ignore
-              }
-            }
-          }
-          session.game = null
-          gameCallbackRef.current(null)
-        }
-        setError('联机服务器连接断开，请重新开房。')
-        setPhase('error')
+        tryReconnectSignal()
       })
     },
     [applyHostAction, broadcastLobby, handleGuestMessage, resetSession],
@@ -987,6 +1017,7 @@ export function useOnlineRoom(
         // ignore
       }
       resetSession(false)
+      setConnectionNotice(null)
       setError(null)
       setPhase('joining')
       setIsHost(false)
@@ -1017,49 +1048,147 @@ export function useOnlineRoom(
       }
       guestRef.current = session
 
-      peer.on('open', () => {
+      let reconnectTimer: number | null = null
+      let reconnectAttempts = 0
+      let closedByHost = false
+      let connecting = false
+
+      const clearReconnectTimer = () => {
+        if (reconnectTimer !== null) {
+          window.clearTimeout(reconnectTimer)
+          reconnectTimer = null
+        }
+      }
+
+      const markConnected = () => {
+        reconnectAttempts = 0
+        clearReconnectTimer()
+        setConnectionNotice(null)
+        setError(null)
+      }
+
+      const failConnection = (message: string) => {
         if (guestRef.current !== session) return
-        const conn = peer.connect(`wtm-${code}`, {
-          reliable: true,
-          serialization: 'json',
-        })
+        closedByHost = true
+        clearReconnectTimer()
+        setConnectionNotice(null)
+        setError(message)
+        setPhase('error')
+        gameCallbackRef.current(null)
+        try {
+          peer.destroy()
+        } catch {
+          // ignore
+        }
+      }
+
+      const scheduleReconnect = () => {
+        if (guestRef.current !== session || closedByHost) return
+        connecting = false
+        if (reconnectTimer !== null) return
+        const exploring = session.localPlayerId === null && !session.token
+        const maxAttempts = exploring ? 3 : 5
+        if (reconnectAttempts >= maxAttempts) {
+          failConnection(
+            exploring
+              ? '找不到这个房间，或房主已经离开。'
+              : '重连失败，房主可能已经离开房间。',
+          )
+          return
+        }
+        reconnectAttempts += 1
+        setConnectionNotice(
+          exploring
+            ? `正在寻找房主…（${reconnectAttempts}/${maxAttempts}）`
+            : `与房主连接中断，正在重连…（${reconnectAttempts}/${maxAttempts}）`,
+        )
+        reconnectTimer = window.setTimeout(() => {
+          reconnectTimer = null
+          connectGuest()
+        }, 1600)
+      }
+
+      const connectGuest = () => {
+        if (guestRef.current !== session || closedByHost || connecting) return
+        if (session.conn?.open) {
+          markConnected()
+          return
+        }
+        if (peer.destroyed) {
+          failConnection('联机连接已关闭，请重新加入房间。')
+          return
+        }
+        if (peer.disconnected) {
+          try {
+            peer.reconnect()
+          } catch {
+            // retry below
+          }
+          scheduleReconnect()
+          return
+        }
+
+        connecting = true
+        let conn: DataConnection
+        try {
+          conn = peer.connect(`wtm-${code}`, {
+            reliable: true,
+            serialization: 'json',
+          })
+        } catch {
+          connecting = false
+          scheduleReconnect()
+          return
+        }
+
+        try {
+          session.conn?.close()
+        } catch {
+          // ignore
+        }
         session.conn = conn
 
         const timer = window.setTimeout(() => {
-          if (guestRef.current !== session || conn.open) return
-          setError('找不到这个房间，或房主已经离开。')
-          setPhase('error')
+          if (guestRef.current !== session || session.conn !== conn || conn.open) {
+            return
+          }
+          connecting = false
           try {
             conn.close()
           } catch {
             // ignore
           }
-        }, 12000)
+          scheduleReconnect()
+        }, 8000)
 
         conn.on('open', () => {
+          if (guestRef.current !== session || session.conn !== conn) return
           window.clearTimeout(timer)
+          connecting = false
           conn.send({
             type: 'join',
             name,
-            token: savedToken,
+            token: session.token,
           } satisfies ClientToHostMessage)
         })
 
         conn.on('data', (raw) => {
-          if (guestRef.current !== session) return
+          if (guestRef.current !== session || session.conn !== conn) return
           if (!raw || typeof raw !== 'object') return
           const message = raw as HostToClientMessage
 
           if (message.type === 'joined') {
+            markConnected()
             session.token = message.token
             setRoomCode(code)
             setLocalSeat(message.seat)
             window.localStorage.setItem(`wtm-room-${code}-token`, message.token)
-            setPhase('lobby')
+            setPhase(session.localPlayerId !== null ? 'playing' : 'lobby')
             return
           }
 
           if (message.type === 'lobby') {
+            markConnected()
             setLobby(message.lobby)
             if (guestRef.current === session && !session.localPlayerId) {
               setPhase('lobby')
@@ -1068,6 +1197,7 @@ export function useOnlineRoom(
           }
 
           if (message.type === 'game_start') {
+            markConnected()
             session.localPlayerId = message.playerId
             setLocalPlayerId(message.playerId)
             setPhase('playing')
@@ -1076,6 +1206,7 @@ export function useOnlineRoom(
           }
 
           if (message.type === 'state') {
+            markConnected()
             gameCallbackRef.current(message.state)
             return
           }
@@ -1107,54 +1238,66 @@ export function useOnlineRoom(
           }
 
           if (message.type === 'error') {
-            setError(message.message)
-            setPhase('error')
-            try {
-              conn.close()
-            } catch {
-              // ignore
-            }
+            failConnection(message.message)
             return
           }
 
           if (message.type === 'host_left') {
-            setError('房主已经离开房间。')
-            setPhase('error')
-            gameCallbackRef.current(null)
+            failConnection('房主已经离开房间。')
           }
         })
 
         conn.on('close', () => {
-          if (guestRef.current !== session) return
-          setError('与房主断开连接，请重新加入房间。')
-          setPhase('error')
-          gameCallbackRef.current(null)
+          window.clearTimeout(timer)
+          if (guestRef.current !== session || session.conn !== conn || closedByHost) {
+            return
+          }
+          connecting = false
+          scheduleReconnect()
         })
 
         conn.on('error', () => {
-          if (guestRef.current !== session) return
-          setError('与房主连接失败，请重新加入房间。')
-          setPhase('error')
-          gameCallbackRef.current(null)
+          window.clearTimeout(timer)
+          if (guestRef.current !== session || session.conn !== conn || closedByHost) {
+            return
+          }
+          connecting = false
+          scheduleReconnect()
         })
+      }
+
+      peer.on('open', () => {
+        if (guestRef.current !== session) return
+        connectGuest()
+      })
+
+      peer.on('disconnected', () => {
+        if (guestRef.current !== session || closedByHost) return
+        setConnectionNotice('联机服务连接中断，正在重连…')
+        try {
+          peer.reconnect()
+        } catch {
+          // retry below
+        }
+        scheduleReconnect()
       })
 
       peer.on('error', (err) => {
-        if (guestRef.current !== session) return
-        const message =
-          err.type === 'peer-unavailable'
-            ? '找不到这个房间，请检查房间码。'
-            : err.type === 'network'
-              ? '连接联机服务器失败，请检查网络。'
-              : '联机连接失败，请重试。'
-        setError(message)
-        setPhase('error')
-        gameCallbackRef.current(null)
-        try {
-          peer.destroy()
-        } catch {
-          // ignore
+        if (guestRef.current !== session || closedByHost) return
+        if (
+          err.type === 'peer-unavailable' ||
+          err.type === 'network' ||
+          err.type === 'server-error' ||
+          err.type === 'socket-error'
+        ) {
+          scheduleReconnect()
+          return
         }
+        failConnection(
+          err.type === 'unavailable-id'
+            ? '联机连接冲突，请重新加入房间。'
+            : '联机连接失败，请重试。',
+        )
       })
     },
     [resetSession],
@@ -1344,6 +1487,7 @@ export function useOnlineRoom(
     localPlayerId,
     localSeat,
     error,
+    connectionNotice,
     createRoom,
     joinRoom,
     toggleReady,

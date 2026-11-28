@@ -748,6 +748,15 @@ export default function App() {
 
       {toast && <Toast key={toast.id} toast={toast} />}
       {rulesOpen && <RulesPanel onClose={() => setRulesOpen(false)} />}
+      {online.connectionNotice && (
+        <div className="online-reconnect-banner" role="status">
+          <span className="online-reconnect-spinner" aria-hidden />
+          <div>
+            <strong>连接中断</strong>
+            <span>{online.connectionNotice}</span>
+          </div>
+        </div>
+      )}
     </>
   )
 }
