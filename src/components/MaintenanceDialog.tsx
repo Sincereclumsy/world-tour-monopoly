@@ -1,4 +1,4 @@
-import { MAINTENANCE_RATE, maintenanceIntervalFor } from '../game/board'
+import { maintenanceIntervalFor, maintenanceRateFor } from '../game/board'
 import type { Action, GameState } from '../game/types'
 
 interface Props {
@@ -14,7 +14,6 @@ export function MaintenanceDialog({ state, dispatch }: Props) {
 
   const total = pending.fees.reduce((sum, fee) => sum + fee.amount, 0)
   const interval = maintenanceIntervalFor(state.players.length)
-  const rate = Math.round(MAINTENANCE_RATE * 100)
 
   return (
     <div
@@ -68,7 +67,9 @@ export function MaintenanceDialog({ state, dispatch }: Props) {
                   <div className="maintenance-player">
                     <strong>{player.name}</strong>
                     <span>
-                      {fee.tileCount} 处未集齐城市 · 当前现金 {money(fee.cash)}
+                      {fee.tileCount} 处未集齐城市 ·{' '}
+                      {Math.round(maintenanceRateFor(fee.tileCount) * 100)}% 维护费率 · 当前现金{' '}
+                      {money(fee.cash)}
                     </span>
                     {short && (
                       <em className="maintenance-warn">
@@ -83,8 +84,8 @@ export function MaintenanceDialog({ state, dispatch }: Props) {
           </div>
 
           <p className="maintenance-note">
-            未集齐国家的城市按地价的 {rate}% 缴纳维护费（每处至少 $1）；已集齐国家的城市免征。
-            本局为 {state.players.length} 人，每 {interval} 回合征收一次。
+            未集齐国家的城市按持有数量阶梯缴纳：1–2 处 4%，3–4 处 5%，5 处以上 6%（每处至少 $1）；
+            已集齐国家的城市免征。本局为 {state.players.length} 人，每 {interval} 回合征收一次。
           </p>
         </div>
 

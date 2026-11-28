@@ -24,7 +24,15 @@ export const HOUSE_COST_MULTIPLIER = [1, 1.5, 2, 2.5, 3]
 export const MONOPOLY_DIVIDEND_PERCENT = 20
 export const RENT_IMMUNITY_ROUNDS = 2
 export const RENT_REDUCTION = 5
+/** 所有档位租金统一提高 5%。 */
+export const RENT_MULTIPLIER = 1.05
 export const MAINTENANCE_RATE = 0.04
+/** 未集齐城市越多，维护费率越高：1–2 处 4%，3–4 处 5%，5 处以上 6%。 */
+export const MAINTENANCE_RATE_TIERS = [
+  { minCount: 1, rate: 0.04 },
+  { minCount: 3, rate: 0.05 },
+  { minCount: 5, rate: 0.06 },
+] as const
 /** 2 人每 3 回合、3 人每 2 回合、4 人每回合缴纳地产维护费。 */
 export const MAINTENANCE_INTERVAL_BY_PLAYERS: Record<number, number> = {
   2: 3,
@@ -33,6 +41,14 @@ export const MAINTENANCE_INTERVAL_BY_PLAYERS: Record<number, number> = {
 }
 export function maintenanceIntervalFor(playerCount: number): number {
   return MAINTENANCE_INTERVAL_BY_PLAYERS[playerCount] ?? 1
+}
+
+export function maintenanceRateFor(tileCount: number): number {
+  let rate = MAINTENANCE_RATE
+  for (const tier of MAINTENANCE_RATE_TIERS) {
+    if (tileCount >= tier.minCount) rate = tier.rate
+  }
+  return rate
 }
 
 /** 当前回合之后的下一次地产税回合；没有则返回 null。 */
@@ -52,7 +68,7 @@ export const TRADE_BONUS = 100
 export const INCOME_TAX_PERCENT = 5
 /** 增值税起步金额、每次被缴纳后的涨幅与封顶。 */
 export const VAT_START = 30
-export const VAT_STEP = 20
+export const VAT_STEP = 30
 export const VAT_CAP = 300
 export const FORCED_BUY_MULTIPLIERS = [6, 9, 12]
 export const FORCED_BUY_LIMIT = FORCED_BUY_MULTIPLIERS.length
@@ -67,9 +83,12 @@ export const COOPERATION_BUILD_DISCOUNT = 0.85
 /** 联合阵线成员名下地产对外收租的倍率。 */
 export const COOPERATION_RENT_MULTIPLIER = 1.2
 
-/** 展示用基础租金：最终租金（含同国集齐）统一减 5。 */
+/** 展示用基础租金：所有档位先提高 5%，再统一减 5。 */
 export function baseRent(tile: TileDef): number {
-  return Math.max(0, (tile.rent ?? 0) - RENT_REDUCTION)
+  return Math.max(
+    0,
+    Math.round((tile.rent ?? 0) * RENT_MULTIPLIER) - RENT_REDUCTION,
+  )
 }
 
 /** 第 1 栋房屋的基础造价（地价的 50%）。 */

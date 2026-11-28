@@ -8,6 +8,7 @@ import {
   HOTEL_LEVEL,
   HOUSE_RENT_MULTIPLIER,
   INCOME_TAX_PERCENT,
+  RENT_MULTIPLIER,
   RENT_REDUCTION,
   TRAVEL_COST,
   VAT_CAP,
@@ -56,7 +57,10 @@ export function TilePreview({ state, tileId, style }: Props) {
   } else if (groupComplete) {
     baseRentValue *= 2
   }
-  baseRentValue = Math.max(0, baseRentValue - RENT_REDUCTION)
+  baseRentValue = Math.max(
+    0,
+    Math.round(baseRentValue * RENT_MULTIPLIER) - RENT_REDUCTION,
+  )
 
   const ownerInCoalition = Boolean(
     owner && state.cooperation?.memberIds.includes(owner.id),

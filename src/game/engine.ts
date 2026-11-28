@@ -13,9 +13,9 @@ import {
   INCOME_TAX_PERCENT,
   JAIL_FINE,
   JAIL_POS,
-  MAINTENANCE_RATE,
   MONOPOLY_DIVIDEND_PERCENT,
   RENT_IMMUNITY_ROUNDS,
+  RENT_MULTIPLIER,
   RENT_REDUCTION,
   START_CASH,
   TRADE_BONUS,
@@ -29,6 +29,7 @@ import {
   houseInvestment,
   propertyCurrentValue,
   maintenanceIntervalFor,
+  maintenanceRateFor,
   maxRoundsFor,
   mortgageValue,
   sellHouseValue,
@@ -1215,19 +1216,23 @@ function maintenanceFor(
   s: GameState,
   player: Player,
 ): { amount: number; tileCount: number } {
-  let amount = 0
-  let tileCount = 0
+  const tiles: TileDef[] = []
 
   for (const tile of BOARD) {
     if (tile.type !== 'property' || s.ownership[tile.id] !== player.id) continue
     if (tile.group && groupCompleteFor(s, tile.group, player.id)) {
       continue
     }
-    amount += Math.max(1, Math.round((tile.price ?? 0) * MAINTENANCE_RATE))
-    tileCount += 1
+    tiles.push(tile)
   }
 
-  return { amount, tileCount }
+  const rate = maintenanceRateFor(tiles.length)
+  let amount = 0
+  for (const tile of tiles) {
+    amount += Math.max(1, Math.round((tile.price ?? 0) * rate))
+  }
+
+  return { amount, tileCount: tiles.length }
 }
 
 function endByAssets(s: GameState) {
@@ -1484,8 +1489,8 @@ function rentFor(
     rent *= 2
   }
 
-  // 每一档租金（基础、集齐翻倍、房屋、旅馆）统一减 $5。
-  rent = Math.max(0, rent - RENT_REDUCTION)
+  // 所有档位先统一提高 5%，再按规则减 $5。
+  rent = Math.max(0, Math.round(rent * RENT_MULTIPLIER) - RENT_REDUCTION)
 
   if (
     s.cooperation?.memberIds.includes(ownerId) &&
