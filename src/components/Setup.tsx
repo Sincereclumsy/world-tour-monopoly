@@ -41,7 +41,7 @@ export function Setup({ onStart, onOpenOnline }: Props) {
           <ul className="hero-features">
             <li>9 个国家 · 26 座名城</li>
             <li>同国集齐 · 租金翻倍</li>
-            <li>按人数 45/36/27 轮结算 · 财富榜最高者胜</li>
+            <li>按人数 36/30/25 轮结算 · 财富榜最高者胜</li>
           </ul>
 
           <div className="hero-groups" aria-hidden>
@@ -140,7 +140,7 @@ export function Setup({ onStart, onOpenOnline }: Props) {
           <p className="setup-foot">
             起始资金 $3,000 · 经过起点 +$300 · 连续三次双数入狱
             <br />
-            2/3/4 人分别在 45/36/27 轮后按总资产结算 · 同国城市集齐租金翻倍 · 首富资产超过第二名 1.25 倍后开放联合阵线
+            2/3/4 人分别在 36/30/25 轮后按总资产结算 · 同国城市集齐租金翻倍 · 首富资产超过第二名 1.25 倍后开放联合阵线
           </p>
         </section>
       </div>

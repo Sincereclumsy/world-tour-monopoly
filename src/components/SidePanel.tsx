@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { BOARD, GROUP_INFO } from '../game/board'
+import {
+  BOARD,
+  GROUP_INFO,
+  maintenanceIntervalFor,
+  nextMaintenanceRound,
+} from '../game/board'
 import type { GameState, Player } from '../game/types'
 
 interface Props {
@@ -181,6 +186,12 @@ export function SidePanel({
     state.wealthRanking.length > 1 &&
     state.wealthRanking[0].total > state.wealthRanking[1].total
   const current = state.players[state.current]
+  const taxInterval = maintenanceIntervalFor(state.players.length)
+  const nextTax = nextMaintenanceRound(
+    state.players.length,
+    state.round,
+    state.maxRounds,
+  )
   const cooperation = state.cooperation
   const invite = state.cooperationInvite
   const coalitionIds = new Set(cooperation?.memberIds ?? [])
@@ -195,6 +206,23 @@ export function SidePanel({
   const members = cooperation
     ? cooperation.memberIds.map((id) => state.players[id]).filter(Boolean)
     : []
+  const coalitionLeader =
+    cooperation?.leaderId != null ? state.players[cooperation.leaderId] : null
+  const maxMemberWorth = cooperation
+    ? Math.max(
+        0,
+        ...cooperation.memberIds.map(
+          (id) =>
+            state.wealthRanking.find((entry) => entry.playerId === id)?.total ??
+            0,
+        ),
+      )
+    : 0
+  const coalitionGoal = cooperation?.leaderTotal ?? 0
+  const coalitionProgress =
+    coalitionGoal > 0
+      ? Math.min(100, Math.round((maxMemberWorth / coalitionGoal) * 100))
+      : 0
   const canProposeInvite =
     !online ||
     (invite !== null && online.localPlayerId === invite.initiatorId)
@@ -213,6 +241,14 @@ export function SidePanel({
           {online && (
             <span className="online-room-line">房间 {online.roomCode}</span>
           )}
+          <span className="tax-schedule-line">
+            <i />
+            地产税
+            {taxInterval === 1 ? '每回合' : `每 ${taxInterval} 回合`} ·
+            {nextTax !== null
+              ? ` 下次第 ${String(nextTax).padStart(2, '0')} 回合`
+              : ' 本局已结束'}
+          </span>
           <span className="wealth-hint">现金公开 · 地产估值隐藏</span>
         </div>
         <div className="side-actions">
@@ -257,6 +293,23 @@ export function SidePanel({
           <p className="coop-benefits-line">
             盟友租金 50% · 联合开发 · 代建 85% · 对外收租 120%
           </p>
+          {coalitionLeader && coalitionGoal > 0 && (
+            <div className="coop-goal">
+              <div className="coop-goal-head">
+                <span>自动解除目标</span>
+                <b>
+                  {money(maxMemberWorth)} / {money(coalitionGoal)}
+                </b>
+              </div>
+              <div className="coop-goal-track">
+                <i style={{ width: `${coalitionProgress}%` }} />
+              </div>
+              <p>
+                任一成员资产超过成立时首富 {coalitionLeader.name} 的{' '}
+                {money(coalitionGoal)} 后，联合自动解除。
+              </p>
+            </div>
+          )}
           {canEndCooperation && state.phase !== 'gameover' && (
             <button className="btn ghost sm coop-end-btn" onClick={onRequestEndCooperation}>
               放弃合作

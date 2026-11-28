@@ -8,9 +8,9 @@ export const GO_POS = 0
 export const JAIL_POS = 10
 /** 人数越多，每轮行动越多，因此缩短回合上限来保持单局时长接近。 */
 export const MAX_ROUNDS_BY_PLAYERS: Record<number, number> = {
-  2: 45,
-  3: 36,
-  4: 27,
+  2: 36,
+  3: 30,
+  4: 25,
 }
 export const MAX_ROUNDS = MAX_ROUNDS_BY_PLAYERS[2]
 
@@ -33,6 +33,19 @@ export const MAINTENANCE_INTERVAL_BY_PLAYERS: Record<number, number> = {
 }
 export function maintenanceIntervalFor(playerCount: number): number {
   return MAINTENANCE_INTERVAL_BY_PLAYERS[playerCount] ?? 1
+}
+
+/** 当前回合之后的下一次地产税回合；没有则返回 null。 */
+export function nextMaintenanceRound(
+  playerCount: number,
+  currentRound: number,
+  maxRounds: number,
+): number | null {
+  const interval = maintenanceIntervalFor(playerCount)
+  for (let round = currentRound + 1; round <= maxRounds; round += 1) {
+    if ((round - 1) % interval === 0) return round
+  }
+  return null
 }
 export const TRADE_BONUS = 100
 export const FORCED_BUY_MULTIPLIERS = [10, 12, 15]

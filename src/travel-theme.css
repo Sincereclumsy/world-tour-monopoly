@@ -3745,3 +3745,70 @@ input:focus-visible {
 .tile.is-inspectable:hover:not(.is-travel-target) {
   filter: brightness(1.025);
 }
+
+.tax-schedule-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  color: #8c8572;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.035em;
+}
+
+.tax-schedule-line i {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border-radius: 50%;
+  background: var(--mustard);
+  box-shadow: 0 0 5px rgba(217, 164, 65, 0.45);
+}
+
+.coop-goal {
+  margin: 8px 0;
+  padding: 8px 9px;
+  border: 1px solid #dfd0b6;
+  border-radius: 8px;
+  background: #f9f0dd;
+}
+
+.coop-goal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: #8c816c;
+  font-size: 8.5px;
+}
+
+.coop-goal-head b {
+  color: var(--teal);
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 600;
+}
+
+.coop-goal-track {
+  height: 4px;
+  margin: 5px 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e7d7bc;
+}
+
+.coop-goal-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--teal), var(--mustard));
+  transition: width 0.25s ease;
+}
+
+.coop-goal p {
+  margin: 0;
+  color: #8c816c;
+  font-size: 8.5px;
+  line-height: 1.55;
+}
