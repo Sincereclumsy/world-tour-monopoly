@@ -1156,15 +1156,17 @@ function rentFor(
 ): number {
   if (s.mortgaged[tile.id]) return 0
 
-  const base = Math.max(0, (tile.rent ?? 0) - RENT_REDUCTION)
   const level = s.houses[tile.id] ?? 0
-  let rent = base
+  let rent = tile.rent ?? 0
 
   if (level > 0) {
-    rent = base * (HOUSE_RENT_MULTIPLIER[level] ?? 1)
+    rent *= HOUSE_RENT_MULTIPLIER[level] ?? 1
   } else if (tile.group && groupCompleteFor(s, tile.group, ownerId)) {
-    rent = base * 2
+    rent *= 2
   }
+
+  // 每一档租金（基础、集齐翻倍、房屋、旅馆）统一减 $5。
+  rent = Math.max(0, rent - RENT_REDUCTION)
 
   if (
     s.cooperation?.memberIds.includes(ownerId) &&
