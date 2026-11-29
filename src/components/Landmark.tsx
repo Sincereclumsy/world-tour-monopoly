@@ -150,7 +150,7 @@ export function Landmark({ id }: { id: number }) {
       )
       break
 
-    case 18: // 广东 · 广州塔
+    case 18: // 深圳 · 平安金融中心与天际线
       art = (
         <g>
           <path d="M38 57c0-17 4-29 12-29s12 12 12 29h-5c0-14-3-24-7-24s-7 10-7 24Z" />

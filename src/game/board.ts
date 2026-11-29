@@ -209,7 +209,7 @@ export const BOARD: TileDef[] = [
   { id: 15, type: 'chest', name: '命运' },
   { id: 16, type: 'property', name: '京都', en: 'KYOTO', group: 'japan', price: 180, rent: 18 },
   { id: 17, type: 'property', name: '东京', en: 'TOKYO', group: 'japan', price: 200, rent: 20 },
-  { id: 18, type: 'property', name: '广东', en: 'GUANGDONG', group: 'china', price: 260, rent: 52 },
+  { id: 18, type: 'property', name: '深圳', en: 'SHENZHEN', group: 'china', price: 260, rent: 52 },
   { id: 19, type: 'property', name: '北京', en: 'BEIJING', group: 'china', price: 280, rent: 56 },
   { id: 20, type: 'travel', name: '旅游' },
   { id: 21, type: 'property', name: '上海', en: 'SHANGHAI', group: 'china', price: 300, rent: 60 },
