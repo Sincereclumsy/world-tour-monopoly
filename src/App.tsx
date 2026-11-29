@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { BankPanel } from './components/BankPanel'
 import { Board } from './components/Board'
 import { CardChoiceDialog } from './components/CardChoiceDialog'
 import { CenterPanel } from './components/CenterPanel'
@@ -599,11 +600,11 @@ export default function App() {
     return (
       <>
         <Setup
-          onStart={(names, colors) => {
+          onStart={(names, colors, options) => {
             setToast(null)
             setAnimating(false)
             setEntryMode('local')
-            setGame(createGame(names, colors))
+            setGame(createGame(names, colors, options))
           }}
           onOpenOnline={() => setEntryMode('online')}
         />
@@ -802,6 +803,14 @@ export default function App() {
           />
         )}
       </div>
+
+      {game.mode === 'bank' && game.phase === 'bank' && (
+        <BankPanel
+          state={game}
+          dispatch={dispatch}
+          canAct={!onlineActive}
+        />
+      )}
 
       {toast && <Toast key={toast.id} toast={toast} />}
       {rulesOpen && <RulesPanel onClose={() => setRulesOpen(false)} />}

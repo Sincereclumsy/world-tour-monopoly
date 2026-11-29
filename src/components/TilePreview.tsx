@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react'
 import {
+  BANK_LAND_TOLL_MIN,
+  BANK_LAND_TOLL_RATE,
   BOARD,
   COOPERATION_RENT_MULTIPLIER,
   GO_SALARY,
@@ -37,6 +39,13 @@ export function TilePreview({ state, tileId, style }: Props) {
     ownerId != null && !state.players[ownerId]?.bankrupt
       ? state.players[ownerId]
       : null
+  const bankOwned = Boolean(state.bank?.land.includes(tile.id))
+  const bankToll = Math.max(
+    BANK_LAND_TOLL_MIN,
+    Math.round((tile.price ?? 0) * BANK_LAND_TOLL_RATE),
+  )
+  const bankOfferPrice =
+    state.bank?.offerTileId === tile.id ? state.bank.offerPrice : null
   const group = tile.group ? GROUP_INFO[tile.group] : null
   const houses = state.houses[tile.id] ?? 0
   const mortgaged = Boolean(state.mortgaged[tile.id])
@@ -107,42 +116,64 @@ export function TilePreview({ state, tileId, style }: Props) {
       </div>
 
       {tile.type === 'property' ? (
-        <>
-          <div className="tile-preview-row">
-            <span>购地价</span>
-            <b>{money(tile.price ?? 0)}</b>
-          </div>
-          <div className="tile-preview-row">
-            <span>地产归属</span>
-            <b className={owner ? 'is-owned' : ''} style={owner ? { color: owner.color } : undefined}>
-              {owner ? `${owner.name} · P${owner.id + 1}` : '未售出'}
-            </b>
-          </div>
-          <div className="tile-preview-row">
-            <span>
-              {!owner ? '基础租金' : ownerInCoalition ? '标准租金' : '当前租金'}
-            </span>
-            <b>{mortgaged ? '抵押中 · 不收租' : money(baseRentValue)}</b>
-          </div>
-          {ownerInCoalition && !mortgaged && (
-            <div className="tile-preview-coop">
-              联合阵线：盟友 {money(allyRent)} · 对外 {money(externalRent)}
+        bankOwned ? (
+          <>
+            <div className="tile-preview-row">
+              <span>地产归属</span>
+              <b style={{ color: state.bank?.color }}>{state.bank?.name ?? '银行'}</b>
             </div>
-          )}
-          <div className="tile-preview-meta">
-            {houses === HOTEL_LEVEL
-              ? '旅馆'
-              : houses === 4
-                ? '4 栋房屋 · 别墅'
-                : houses > 0
-                  ? `${houses} 栋房屋`
-                  : groupComplete
-                    ? '集齐同国 · 租金翻倍'
-                    : '未集齐同国'}
-            {hasRentShare ? ' · 含垄断分红' : ''}
-            {blocked ? ' · 封锁中' : ''}
-          </div>
-        </>
+            <div className="tile-preview-row">
+              <span>过路费</span>
+              <b>{money(bankToll)}</b>
+            </div>
+            <div className="tile-preview-row">
+              <span>买地价</span>
+              <b>{money(bankOfferPrice ?? tile.price ?? 0)}</b>
+            </div>
+            <div className="tile-preview-meta">
+              银行地产 · 团队可买下停止过路费
+              {bankOfferPrice !== null ? ' · 本轮挂牌中' : ''}
+              {blocked ? ' · 封锁中' : ''}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="tile-preview-row">
+              <span>购地价</span>
+              <b>{money(tile.price ?? 0)}</b>
+            </div>
+            <div className="tile-preview-row">
+              <span>地产归属</span>
+              <b className={owner ? 'is-owned' : ''} style={owner ? { color: owner.color } : undefined}>
+                {owner ? `${owner.name} · P${owner.id + 1}` : '未售出'}
+              </b>
+            </div>
+            <div className="tile-preview-row">
+              <span>
+                {!owner ? '基础租金' : ownerInCoalition ? '标准租金' : '当前租金'}
+              </span>
+              <b>{mortgaged ? '抵押中 · 不收租' : money(baseRentValue)}</b>
+            </div>
+            {ownerInCoalition && !mortgaged && (
+              <div className="tile-preview-coop">
+                联合阵线：盟友 {money(allyRent)} · 对外 {money(externalRent)}
+              </div>
+            )}
+            <div className="tile-preview-meta">
+              {houses === HOTEL_LEVEL
+                ? '旅馆'
+                : houses === 4
+                  ? '4 栋房屋 · 别墅'
+                  : houses > 0
+                    ? `${houses} 栋房屋`
+                    : groupComplete
+                      ? '集齐同国 · 租金翻倍'
+                      : '未集齐同国'}
+              {hasRentShare ? ' · 含垄断分红' : ''}
+              {blocked ? ' · 封锁中' : ''}
+            </div>
+          </>
+        )
       ) : (
         <>
           <div className="tile-preview-row">

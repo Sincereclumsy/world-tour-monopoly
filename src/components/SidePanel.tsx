@@ -175,6 +175,7 @@ export function SidePanel({
   online = null,
   onLeaveRoom,
 }: Props) {
+  const isBankMode = state.mode === 'bank'
   const logs = state.log.slice(-8).reverse()
   const ranked = wealthOrder(state)
   const rankOf = new Map(
@@ -232,14 +233,22 @@ export function SidePanel({
     <aside className="side">
       <div className="side-head">
         <div>
-          <span className="side-kicker">{online ? 'ONLINE · WEALTH RANK' : 'WEALTH RANK'}</span>
-          <h2>财富榜</h2>
+          <span className="side-kicker">
+            {isBankMode ? 'BANK CRISIS · TEAM STATUS' : online ? 'ONLINE · WEALTH RANK' : 'WEALTH RANK'}
+          </span>
+          <h2>{isBankMode ? '银行危机' : '财富榜'}</h2>
           <span className="round-line">
             <b>第 {String(state.round).padStart(2, '0')} 回合</b>
             <span> / {state.maxRounds}</span>
           </span>
           {online && (
             <span className="online-room-line">房间 {online.roomCode}</span>
+          )}
+          {isBankMode && state.bank && (
+            <span className="bank-status-line">
+              金库 <b>{money(state.bank.reserve)}</b> · 上轮托管 −
+              {money(state.bank.lastDividend)} · 银行地产 {state.bank.land.length} 处
+            </span>
           )}
           <span className="tax-schedule-line">
             <i />
@@ -260,7 +269,9 @@ export function SidePanel({
               {state.doubleGainArmed && '泡沫经济：下次收益翻倍'}
             </span>
           )}
-          <span className="wealth-hint">现金公开 · 地产估值隐藏</span>
+          <span className="wealth-hint">
+            {isBankMode ? '团队共享胜利 · 让银行金库归零' : '现金公开 · 地产估值隐藏'}
+          </span>
         </div>
         <div className="side-actions">
           <button className="link-btn" onClick={onToggleMute} aria-pressed={!muted}>
@@ -281,7 +292,7 @@ export function SidePanel({
         </div>
       </div>
 
-      {cooperation && members.length === 2 ? (
+      {!isBankMode && cooperation && members.length === 2 ? (
         <div className="coop-active">
           <div className="coop-active-head">
             <span className="coop-live">COALITION ACTIVE</span>
@@ -327,7 +338,7 @@ export function SidePanel({
             </button>
           )}
         </div>
-      ) : showCoopInvite ? (
+      ) : !isBankMode && showCoopInvite ? (
         <div className="coop-alert">
           <span className="coop-live">WEALTH GAP DETECTED</span>
           <strong>首富资产超过第二名的 1.25 倍</strong>
@@ -352,7 +363,10 @@ export function SidePanel({
 
       <div className="players" aria-label="财富榜排名">
         {ranked.map((player) => {
-          const active = player.id === current?.id && state.phase !== 'gameover'
+          const active =
+            player.id === current?.id &&
+            state.phase !== 'gameover' &&
+            state.phase !== 'bank'
           const activeRank = player.bankrupt ? null : (rankOf.get(player.id) ?? null)
           return (
             <WealthRow

@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { BOARD, VAT_START } from '../game/board'
+import {
+  BANK_LAND_TOLL_MIN,
+  BANK_LAND_TOLL_RATE,
+  BOARD,
+  VAT_START,
+} from '../game/board'
 import type { GameState } from '../game/types'
 import { Tile, type TileSide } from './Tile'
 import { TilePreview } from './TilePreview'
@@ -136,6 +141,11 @@ export function Board({
           const ownerId = state.ownership[tile.id]
           const owner =
             ownerId != null && !state.players[ownerId].bankrupt ? state.players[ownerId] : null
+          const bankOwned = Boolean(state.bank?.land.includes(tile.id))
+          const bankToll = Math.max(
+            BANK_LAND_TOLL_MIN,
+            Math.round((tile.price ?? 0) * BANK_LAND_TOLL_RATE),
+          )
           const chips = state.players.filter((p) => !p.bankrupt && display[p.id] === tile.id)
           const renderTile =
             tile.type === 'chance' && state.chanceDeck.length === 0
@@ -151,6 +161,9 @@ export function Board({
               side={side}
               style={{ gridRow: row, gridColumn: col }}
               owner={owner}
+              bankOwned={bankOwned}
+              bankColor={state.bank?.color}
+              bankToll={bankToll}
               houses={state.houses[tile.id] ?? 0}
               mortgaged={state.mortgaged[tile.id] ?? false}
               blocked={(state.blockedTiles[tile.id] ?? 0) > state.round}

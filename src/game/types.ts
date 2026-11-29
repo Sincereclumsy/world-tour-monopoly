@@ -9,6 +9,8 @@ export type GroupId =
   | 'germany'
   | 'usa'
 
+export type GameMode = 'classic' | 'bank'
+
 export type TileType =
   | 'go'
   | 'property'
@@ -101,8 +103,32 @@ export type DeficitResume =
   | { kind: 'maintenance'; round: number; fees: MaintenanceFee[]; index: number }
   | { kind: 'bail'; moveSteps?: number }
 
+export interface GameOptions {
+  mode?: GameMode
+  bankName?: string
+  bankColor?: string
+}
+
+export interface BankState {
+  reserve: number
+  land: number[]
+  offerTileId: number | null
+  offerPrice: number
+  rewardedGroups: GroupId[]
+  lastDividend: number
+  name: string
+  color: string
+}
+
 export type Pending =
   | { type: 'buy'; tileId: number; note: string }
+  | {
+      type: 'bankLand'
+      tileId: number
+      price: number
+      toll: number
+      note: string
+    }
   | { type: 'ack'; text: string }
   | {
       type: 'card'
@@ -144,9 +170,12 @@ export type Pending =
   | null
 
 export interface GameState {
+  mode: GameMode
+  bank: BankState | null
+  winnerSide: 'bank' | 'tycoons' | null
   players: Player[]
   current: number
-  phase: 'roll' | 'pending' | 'gameover'
+  phase: 'bank' | 'roll' | 'pending' | 'gameover'
   dice: [number, number] | null
   rollSeq: number
   doublesCount: number
@@ -171,7 +200,7 @@ export interface GameState {
   round: number
   maxRounds: number
   turnCount: number
-  endReason: 'last-standing' | 'rounds' | null
+  endReason: 'last-standing' | 'rounds' | 'bank-collapse' | 'bank-survived' | null
 }
 
 export type Action =
@@ -208,6 +237,11 @@ export type Action =
   | { type: 'FORCE_BUY'; tileId: number }
   | { type: 'TRAVEL'; tileId: number; usePass?: boolean }
   | { type: 'TRAVEL_DECLINE' }
+  | { type: 'BANK_OFFER'; tileId: number; price: number }
+  | { type: 'BANK_SKIP_OFFER' }
+  | { type: 'BUY_BANK_OFFER' }
+  | { type: 'BUY_BANK_LAND' }
+  | { type: 'PAY_BANK_TOLL' }
   | { type: 'CONFIRM_MAINTENANCE' }
   | { type: 'SETTLE_DEFICIT' }
   | { type: 'DECLARE_BANKRUPTCY' }

@@ -102,7 +102,10 @@ export function CardChoiceDialog({
               <p className="manager-tip">先选择一座空城，再选择一名对手进入只能 +$50 的特殊拍卖。</p>
               <div className="card-choice-list">
                 {BOARD.filter(
-                  (tile) => tile.type === 'property' && state.ownership[tile.id] === null,
+                  (tile) =>
+                    tile.type === 'property' &&
+                    state.ownership[tile.id] === null &&
+                    !state.bank?.land.includes(tile.id),
                 ).map((tile) => {
                   const info = tile.group ? GROUP_INFO[tile.group] : null
                   return (

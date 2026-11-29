@@ -36,7 +36,11 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
     const partnerCount = partner
       ? tiles.filter((id) => state.ownership[id] === partner.id).length
       : 0
-    const combinedComplete = myCount + partnerCount === tiles.length
+    const teamCount = tiles.filter((id) => state.ownership[id] !== null).length
+    const combinedComplete =
+      state.mode === 'bank'
+        ? teamCount === tiles.length
+        : myCount + partnerCount === tiles.length
 
     return {
       id: groupId,
@@ -44,6 +48,7 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
       tiles,
       myCount,
       partnerCount,
+      teamCount,
       combinedComplete,
       ownTiles: tiles
         .filter((id) => state.ownership[id] === player.id)
@@ -83,7 +88,9 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
           <p className="manager-tip">
             集齐同国全部城市后可建造。同组房屋需要均衡建造；抵押前必须清空同组建筑。
             建房成本随栋数递增，第 1–5 栋分别为基础价的 {HOUSE_COST_MULTIPLIER.join(' / ')} 倍。
-            联合阵线期间，两人的城市可以合并计算集齐；为盟友城市代建只支付 85% 费用。
+            {state.mode === 'bank'
+              ? ' 银行危机模式下，三位富翁的城市合并计算集齐；建筑费用付给银行。'
+              : ' 联合阵线期间，两人的城市可以合并计算集齐；为盟友城市代建只支付 85% 费用。'}
           </p>
 
           {groups.length === 0 && (
@@ -106,9 +113,15 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
                   <span className="manager-dot" style={{ background: group.info.color }} />
                   <span className="manager-group-name">{group.info.name}</span>
                   <span className="manager-group-progress">
-                    {group.myCount + group.partnerCount}/{group.tiles.length} 城
+                    {state.mode === 'bank'
+                      ? `${group.teamCount}/${group.tiles.length} 城`
+                      : `${group.myCount + group.partnerCount}/${group.tiles.length} 城`}
                     {partner && group.partnerCount > 0 ? ` · 盟友 ${group.partnerCount}` : ''}
-                    {group.combinedComplete ? ' · 联合集齐' : ''}
+                    {group.combinedComplete
+                      ? state.mode === 'bank'
+                        ? ' · 团队集齐'
+                        : ' · 联合集齐'
+                      : ''}
                   </span>
                 </div>
 

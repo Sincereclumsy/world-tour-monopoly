@@ -1,12 +1,25 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import {
+  BANK_DIVIDEND_RATE,
+  BANK_GROUP_BONUS,
+  BANK_GROUP_DIVIDEND_MULTIPLIER,
+  BANK_MAX_ROUNDS,
+  BANK_STARTING_RESERVE,
+  BANK_TYCOON_START_CASH,
   INCOME_TAX_PERCENT,
   VAT_CAP,
   VAT_START,
   VAT_STEP,
 } from '../game/board'
 
-type ChapterId = 'start' | 'property' | 'trade' | 'wealth' | 'cooperation' | 'end'
+type ChapterId =
+  | 'start'
+  | 'property'
+  | 'trade'
+  | 'wealth'
+  | 'cooperation'
+  | 'bank'
+  | 'end'
 
 interface Chapter {
   id: ChapterId
@@ -53,9 +66,16 @@ const CHAPTERS: Chapter[] = [
     lead: '当首富把所有人甩在身后，榜尾两名可以临时结盟，用合作开发追上差距。',
   },
   {
+    id: 'bank',
+    label: '银行危机',
+    kicker: '06 / BANK CRISIS',
+    title: '银行危机',
+    lead: '1 名银行对抗 3 名富翁。取消富翁间收租，团队靠地产托管收益抽干银行金库。',
+  },
+  {
     id: 'end',
     label: '结算',
-    kicker: '06 / FINAL CALL',
+    kicker: '07 / FINAL CALL',
     title: '胜负与操作',
     lead: '达到本局回合上限（2 人 36 轮 / 3 人 30 轮 / 4 人 25 轮）或只剩最后一名玩家时，游戏结算。',
   },
@@ -333,6 +353,58 @@ function EndChapter() {
   )
 }
 
+function BankChapter() {
+  return (
+    <>
+      <div className="rules-stat-row">
+        <span className="rules-stat"><b>4</b> 人固定</span>
+        <span className="rules-stat"><b>1</b> 银行 + 3 富翁</span>
+        <span className="rules-stat"><b>{BANK_MAX_ROUNDS}</b> 回合</span>
+        <span className="rules-stat"><b>${BANK_STARTING_RESERVE.toLocaleString('en-US')}</b> 银行金库</span>
+      </div>
+      <Section no="01" title="合作目标">
+        <Points
+          items={[
+            `银行金库初始 $${BANK_STARTING_RESERVE.toLocaleString('en-US')}，三位富翁各 $${BANK_TYCOON_START_CASH.toLocaleString('en-US')}；三人共享胜利。`,
+            '银行让三位富翁全部破产即获胜；富翁团队把银行金库降到 $0 即获胜。',
+            `${BANK_MAX_ROUNDS} 回合结束银行仍有余额，则银行获胜；富翁破产后退出，不能继续赢。`,
+          ]}
+        />
+      </Section>
+      <Section no="02" title="队内免租与银行地产">
+        <Points
+          items={[
+            '银行危机模式取消富翁之间的租金；踩到队友城市不付钱，地产价值改由银行托管收益体现。',
+            '所有未售出城市归银行所有。踩到银行地产时，支付地价 10% 的过路费（最低 $10），或按标价/挂牌价买下。',
+            '每回合银行阶段，银行可选择一块银行地产挂牌，价格由银行决定；团队可以买下，也可以放弃。',
+            '如果没人买，土地继续归银行，团队下次踩到仍需付过路费。',
+          ]}
+        />
+      </Section>
+      <Section no="03" title="托管收益">
+        <Points
+          items={[
+            `每回合结束，银行按团队地产当前价值的 ${Math.round(BANK_DIVIDEND_RATE * 100)}% 支付托管收益；地产越多、建筑越多，银行失血越快。`,
+            `团队任意组合集齐一个国家时，该组地产的托管收益 ×${BANK_GROUP_DIVIDEND_MULTIPLIER}，并一次性支付 $${BANK_GROUP_BONUS}。`,
+            '建房、抵押、卖房、赎回、起点工资、卡牌奖励和税费都会直接影响银行金库；抵押中的地产不产生托管收益。',
+            '富翁破产时，其地产被银行收回并重新进入银行地产库；三位富翁全部破产时银行获胜。',
+          ]}
+        />
+      </Section>
+      <Section no="04" title="银行地产过路费">
+        <Points
+          items={[
+            '银行地产不能建房或抵押，也没有普通租金；只按过路费或买地价结算。',
+            '银行每回合最多挂牌一块地产；推荐挂牌价为标价的 50%–100%。定价太高可能无人购买，定价太低会加快团队积累托管收益。',
+            '买卖银行地产的现金进入银行金库；银行金库是银行的生命值，公开显示。',
+            '本模式禁用强制收购、联合阵线和交易补贴；富翁之间仍可正常交易城市、现金和卡牌。',
+          ]}
+        />
+      </Section>
+    </>
+  )
+}
+
 function ChapterContent({ id }: { id: ChapterId }) {
   switch (id) {
     case 'start':
@@ -345,6 +417,8 @@ function ChapterContent({ id }: { id: ChapterId }) {
       return <WealthChapter />
     case 'cooperation':
       return <CooperationChapter />
+    case 'bank':
+      return <BankChapter />
     case 'end':
       return <EndChapter />
   }

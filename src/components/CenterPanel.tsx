@@ -67,6 +67,7 @@ export function CenterPanel({
   const canManage = ownedCount > 0 || Boolean(state.cooperation)
   const canTrade = state.players.filter((p) => !p.bankrupt).length > 1
   const canAcquire =
+    state.mode !== 'bank' &&
     player.forcedBuysUsed < FORCED_BUY_LIMIT &&
     state.players.some(
       (candidate) =>
@@ -87,6 +88,10 @@ export function CenterPanel({
 
   const pending = state.pending
   const buyTile = pending?.type === 'buy' ? BOARD[pending.tileId] : null
+  const bankOfferTile =
+    state.mode === 'bank' && state.bank?.offerTileId != null
+      ? BOARD[state.bank.offerTileId]
+      : null
   const group = buyTile?.group ? GROUP_INFO[buyTile.group] : null
   const groupTiles = buyTile?.group ? GROUP_TILES[buyTile.group] : []
   const ownedInGroup = buyTile?.group
@@ -306,6 +311,20 @@ export function CenterPanel({
               )}
             </div>
           )}
+          {bankOfferTile && state.bank && (
+            <div className="bank-offer-mini">
+              <span>
+                银行挂牌 · {bankOfferTile.name} · ${state.bank.offerPrice}
+              </span>
+              <button
+                className="btn ghost sm"
+                disabled={disabled || player.cash < state.bank.offerPrice}
+                onClick={() => dispatch({ type: 'BUY_BANK_OFFER' })}
+              >
+                买下挂牌地
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -406,6 +425,45 @@ export function CenterPanel({
             </div>
           ) : (
             <p className="online-card-wait">等待 {player.name} 决定购买或拍卖</p>
+          )}
+        </div>
+      )}
+
+      {!animating && pending?.type === 'bankLand' && (
+        <div className="event-card bank-land-card">
+          <div className="event-kicker">BANK LAND · 银行地产</div>
+          <div className="event-title-row">
+            <span className="event-title">{BOARD[pending.tileId].name}</span>
+            <span className="event-en">BANK PROPERTY</span>
+          </div>
+          <div className="event-stats">
+            <span>
+              买下 <b>{money(pending.price)}</b>
+            </span>
+            <span>
+              过路费 <b>{money(pending.toll)}</b>
+            </span>
+          </div>
+          <p className="event-note">{pending.note}</p>
+          {canControl ? (
+            <div className="event-actions">
+              <button
+                className="btn primary"
+                disabled={disabled || player.cash < pending.price}
+                onClick={() => dispatch({ type: 'BUY_BANK_LAND' })}
+              >
+                买下地产
+              </button>
+              <button
+                className="btn ghost"
+                disabled={disabled}
+                onClick={() => dispatch({ type: 'PAY_BANK_TOLL' })}
+              >
+                只付过路费
+              </button>
+            </div>
+          ) : (
+            <p className="online-card-wait">等待 {player.name} 决定买地或支付过路费</p>
           )}
         </div>
       )}

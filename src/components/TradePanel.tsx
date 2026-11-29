@@ -137,8 +137,11 @@ export function TradePanel({
     offerJailCards > 0 ||
     requestJailCards > 0
 
-  const playerBonusEligible = player.tradeBonusRound !== state.round
-  const partnerBonusEligible = Boolean(partner && partner.tradeBonusRound !== state.round)
+  const isBankMode = state.mode === 'bank'
+  const playerBonusEligible = !isBankMode && player.tradeBonusRound !== state.round
+  const partnerBonusEligible = Boolean(
+    !isBankMode && partner && partner.tradeBonusRound !== state.round,
+  )
   const playerBonus = playerBonusEligible ? TRADE_BONUS : 0
   const partnerBonus = partnerBonusEligible ? TRADE_BONUS : 0
   const playerCashAfter = player.cash - offerCash + requestCash + playerBonus
@@ -180,8 +183,9 @@ export function TradePanel({
       })
     : []
 
-  const bonusLabel =
-    playerBonusEligible && partnerBonusEligible
+  const bonusLabel = isBankMode
+    ? '银行危机：队内交易不产生租金、补贴或垄断分红'
+    : playerBonusEligible && partnerBonusEligible
       ? `本轮首次交易：双方各 +$${TRADE_BONUS} 银行补贴`
       : playerBonusEligible || partnerBonusEligible
         ? `本轮交易补贴：${
@@ -286,22 +290,30 @@ export function TradePanel({
         <strong>{bonusLabel}</strong>
       </div>
 
-      {completedByPlayer.length > 0 && (
+      {isBankMode ? (
         <div className="trade-impact-note is-good">
-          你将集齐 {completedByPlayer.map((group) => GROUP_INFO[group].name).join('、')}：
-          {partner?.name} 保留 {MONOPOLY_DIVIDEND_PERCENT}% 未来租金，并获得{' '}
-          {RENT_IMMUNITY_ROUNDS} 轮免租。
+          银行危机：交易用于团队集齐国家、提高托管收益；队内不产生租金或垄断分红。
         </div>
-      )}
-      {completedByPartner.length > 0 && (
-        <div className="trade-impact-note is-risk">
-          注意：{partner?.name} 将集齐{' '}
-          {completedByPartner.map((group) => GROUP_INFO[group].name).join('、')}。你将保留{' '}
-          {MONOPOLY_DIVIDEND_PERCENT}% 未来租金，并获得 {RENT_IMMUNITY_ROUNDS} 轮免租。
-        </div>
-      )}
-      {completedByPlayer.length === 0 && completedByPartner.length === 0 && (
-        <div className="trade-impact-note">这笔交易不会直接形成垄断。</div>
+      ) : (
+        <>
+          {completedByPlayer.length > 0 && (
+            <div className="trade-impact-note is-good">
+              你将集齐 {completedByPlayer.map((group) => GROUP_INFO[group].name).join('、')}：
+              {partner?.name} 保留 {MONOPOLY_DIVIDEND_PERCENT}% 未来租金，并获得{' '}
+              {RENT_IMMUNITY_ROUNDS} 轮免租。
+            </div>
+          )}
+          {completedByPartner.length > 0 && (
+            <div className="trade-impact-note is-risk">
+              注意：{partner?.name} 将集齐{' '}
+              {completedByPartner.map((group) => GROUP_INFO[group].name).join('、')}。你将保留{' '}
+              {MONOPOLY_DIVIDEND_PERCENT}% 未来租金，并获得 {RENT_IMMUNITY_ROUNDS} 轮免租。
+            </div>
+          )}
+          {completedByPlayer.length === 0 && completedByPartner.length === 0 && (
+            <div className="trade-impact-note">这笔交易不会直接形成垄断。</div>
+          )}
+        </>
       )}
     </div>
   )

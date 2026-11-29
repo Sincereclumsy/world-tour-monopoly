@@ -70,13 +70,16 @@ export function MiniBoard({
             ? GROUP_INFO[tile.group].color
             : undefined
           const isOwned = Boolean(owner)
+          const bankOwned = Boolean(state.bank?.land.includes(tile.id))
           const cellBackground = isOwned ? owner!.color : color
           const outline = highlight[tile.id] ?? (owner ? owner.color : undefined)
           const borderStyle = highlight[tile.id]
             ? `2px solid ${highlight[tile.id]}`
             : owner
               ? '1.5px solid #fffaf0'
-              : undefined
+              : bankOwned
+                ? `1px solid ${state.bank?.color ?? '#B58A3C'}`
+                : undefined
           const shortName =
             tile.name.length > 2 ? tile.name.slice(0, 2) : tile.name
 
@@ -93,11 +96,12 @@ export function MiniBoard({
                 boxShadow: [
                   outline ? `0 0 0 1px ${outline}66` : '',
                   owner && color ? `inset 0 -2px 0 ${color}` : '',
+                  bankOwned ? `inset 0 -1px 0 ${state.bank?.color ?? '#B58A3C'}` : '',
                 ]
                   .filter(Boolean)
                   .join(', ') || undefined,
               }}
-              title={`${tile.name}${owner ? ` · ${owner.name}` : ''}`}
+              title={`${tile.name}${owner ? ` · ${owner.name}` : bankOwned ? ' · 银行地产' : ''}`}
             >
               {tile.type !== 'property' && (
                 <span className="mini-board-label">
@@ -137,6 +141,12 @@ export function MiniBoard({
         </div>
       </div>
       <div className="mini-board-legend">
+        {state.bank && (
+          <span>
+            <i style={{ background: state.bank.color }} />
+            {state.bank.name}
+          </span>
+        )}
         {state.players
           .filter((player) => !player.bankrupt)
           .map((player) => (

@@ -64,6 +64,16 @@ export function nextMaintenanceRound(
   return null
 }
 export const TRADE_BONUS = 100
+/** 银行危机模式：银行金库、富翁起始资金、回合上限与托管收益。 */
+export const BANK_STARTING_RESERVE = 7500
+export const BANK_TYCOON_START_CASH = 2500
+export const BANK_MAX_ROUNDS = 18
+export const BANK_DIVIDEND_RATE = 0.09
+export const BANK_GROUP_BONUS = 500
+export const BANK_GROUP_DIVIDEND_MULTIPLIER = 1.5
+export const BANK_LAND_TOLL_RATE = 0.1
+export const BANK_LAND_TOLL_MIN = 10
+export const BANK_COLOR = '#B58A3C'
 /** 所得税按玩家当前现金的比例征收。 */
 export const INCOME_TAX_PERCENT = 5
 /** 增值税起步金额、每次被缴纳后的涨幅与封顶。 */

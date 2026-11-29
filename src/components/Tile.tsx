@@ -11,6 +11,9 @@ interface Props {
   side: TileSide
   style: CSSProperties
   owner: Player | null
+  bankOwned?: boolean
+  bankColor?: string
+  bankToll?: number
   houses: number
   mortgaged: boolean
   blocked?: boolean
@@ -42,6 +45,9 @@ export function Tile({
   side,
   style,
   owner,
+  bankOwned = false,
+  bankColor = '#B58A3C',
+  bankToll = 0,
   houses,
   mortgaged,
   blocked = false,
@@ -71,7 +77,9 @@ export function Tile({
   )
   const ownerWash = owner
     ? `linear-gradient(180deg, ${owner.color}14, transparent 62%), `
-    : ''
+    : bankOwned
+      ? `linear-gradient(180deg, ${bankColor}18, transparent 62%), `
+      : ''
 
   const tileStyle: CSSProperties = {
     ...style,
@@ -112,7 +120,8 @@ export function Tile({
   return (
     <div
       className={`tile side-${side} tile-${tile.type} ${owner ? 'is-owned' : ''} ${
-        mortgaged ? 'is-mortgaged' : ''
+        bankOwned ? 'is-bank-owned' : ''
+      } ${mortgaged ? 'is-mortgaged' : ''
       } ${blocked ? 'is-blocked' : ''} ${canPickTravel ? 'is-travel-target' : ''} ${
         canPickTravel && travelTarget ? 'is-travel-picked' : ''
       } ${inspectable ? 'is-inspectable' : ''}`}
@@ -120,7 +129,9 @@ export function Tile({
       data-tile-id={tile.id}
       title={
         tile.type === 'property' && group
-          ? `${group.name} · ${tile.name} $${tile.price} · 租金 $${baseRent(tile)}`
+          ? bankOwned
+            ? `${group.name} · ${tile.name} · 银行地产 · 过路费 $${bankToll}`
+            : `${group.name} · ${tile.name} $${tile.price} · 租金 $${baseRent(tile)}`
           : undefined
       }
       onClick={canPickTravel || inspectable ? handleClick : undefined}
@@ -242,6 +253,15 @@ export function Tile({
           title={`属于 ${owner.name}`}
         >
           P{owner.id + 1}
+        </span>
+      )}
+      {bankOwned && (
+        <span
+          className="owner-badge bank-badge"
+          style={{ background: bankColor }}
+          title={`银行地产 · 过路费 $${bankToll}`}
+        >
+          银
         </span>
       )}
 
