@@ -576,6 +576,8 @@ export function useOnlineRoom(
         (pending.requestTravelPasses ?? 0) > to.travelPasses ||
         (pending.offerJailCards ?? 0) > from.jailCards ||
         (pending.requestJailCards ?? 0) > to.jailCards ||
+        (pending.offerConnectionCards ?? 0) > from.connectionCards ||
+        (pending.requestConnectionCards ?? 0) > to.connectionCards ||
         pending.offerTiles.some((id) => game.ownership[id] !== from.id) ||
         pending.requestTiles.some((id) => game.ownership[id] !== to.id) ||
         pending.offerTiles.some((id) => pending.requestTiles.includes(id))
@@ -596,6 +598,8 @@ export function useOnlineRoom(
         requestTravelPasses: pending.requestTravelPasses ?? 0,
         offerJailCards: pending.offerJailCards ?? 0,
         requestJailCards: pending.requestJailCards ?? 0,
+        offerConnectionCards: pending.offerConnectionCards ?? 0,
+        requestConnectionCards: pending.requestConnectionCards ?? 0,
       })
 
       const applied =
@@ -609,6 +613,10 @@ export function useOnlineRoom(
           game.players[pending.fromId].jailCards ||
         next.players[pending.toId].jailCards !==
           game.players[pending.toId].jailCards ||
+        next.players[pending.fromId].connectionCards !==
+          game.players[pending.fromId].connectionCards ||
+        next.players[pending.toId].connectionCards !==
+          game.players[pending.toId].connectionCards ||
         pending.offerTiles.some(
           (id) => next.ownership[id] !== game.ownership[id],
         ) ||
@@ -842,6 +850,14 @@ export function useOnlineRoom(
           requestJailCards: Math.max(
             0,
             Math.floor(Number(message.proposal.requestJailCards) || 0),
+          ),
+          offerConnectionCards: Math.max(
+            0,
+            Math.floor(Number(message.proposal.offerConnectionCards) || 0),
+          ),
+          requestConnectionCards: Math.max(
+            0,
+            Math.floor(Number(message.proposal.requestConnectionCards) || 0),
           ),
         })
         return
@@ -1432,6 +1448,14 @@ export function useOnlineRoom(
             0,
             Math.floor(Number(proposal.requestJailCards) || 0),
           ),
+          offerConnectionCards: Math.max(
+            0,
+            Math.floor(Number(proposal.offerConnectionCards) || 0),
+          ),
+          requestConnectionCards: Math.max(
+            0,
+            Math.floor(Number(proposal.requestConnectionCards) || 0),
+          ),
         })
         return
       }
@@ -1465,6 +1489,14 @@ export function useOnlineRoom(
             requestJailCards: Math.max(
               0,
               Math.floor(Number(proposal.requestJailCards) || 0),
+            ),
+            offerConnectionCards: Math.max(
+              0,
+              Math.floor(Number(proposal.offerConnectionCards) || 0),
+            ),
+            requestConnectionCards: Math.max(
+              0,
+              Math.floor(Number(proposal.requestConnectionCards) || 0),
             ),
           })
         }

@@ -48,6 +48,8 @@ export function TradePanel({
   const [requestTravelPasses, setRequestTravelPasses] = useState(0)
   const [offerJailCards, setOfferJailCards] = useState(0)
   const [requestJailCards, setRequestJailCards] = useState(0)
+  const [offerConnectionCards, setOfferConnectionCards] = useState(0)
+  const [requestConnectionCards, setRequestConnectionCards] = useState(0)
   const [stage, setStage] = useState<'build' | 'confirm'>('build')
   const [proposer, setProposer] = useState<'me' | 'partner'>('me')
   const submitted = useRef(false)
@@ -63,6 +65,8 @@ export function TradePanel({
     setRequestTravelPasses(0)
     setOfferJailCards(0)
     setRequestJailCards(0)
+    setOfferConnectionCards(0)
+    setRequestConnectionCards(0)
     setStage('build')
     setProposer('me')
   }
@@ -109,14 +113,24 @@ export function TradePanel({
   const summarizeCards = (
     travelPasses: number,
     jailCards: number,
+    connectionCards: number,
   ) => {
     const parts: string[] = []
     if (travelPasses > 0) parts.push(`免费旅游卡×${travelPasses}`)
     if (jailCards > 0) parts.push(`出狱卡×${jailCards}`)
+    if (connectionCards > 0) parts.push(`关系户×${connectionCards}`)
     return parts.join(' + ')
   }
-  const offerCardSummary = summarizeCards(offerTravelPasses, offerJailCards)
-  const requestCardSummary = summarizeCards(requestTravelPasses, requestJailCards)
+  const offerCardSummary = summarizeCards(
+    offerTravelPasses,
+    offerJailCards,
+    offerConnectionCards,
+  )
+  const requestCardSummary = summarizeCards(
+    requestTravelPasses,
+    requestJailCards,
+    requestConnectionCards,
+  )
   const offerSummary = [summarize(offerCash, offerTiles), offerCardSummary]
     .filter((part) => part && part !== '无')
     .join(' + ') || '无'
@@ -131,7 +145,9 @@ export function TradePanel({
     offerTravelPasses > 0 ||
     requestTravelPasses > 0 ||
     offerJailCards > 0 ||
-    requestJailCards > 0
+    requestJailCards > 0 ||
+    offerConnectionCards > 0 ||
+    requestConnectionCards > 0
 
   const isBankMode = state.mode === 'bank'
   const playerBonusEligible = !isBankMode && player.tradeBonusRound !== state.round
@@ -241,6 +257,8 @@ export function TradePanel({
         requestTravelPasses,
         offerJailCards,
         requestJailCards,
+        offerConnectionCards,
+        requestConnectionCards,
       })
       onClose()
       return
@@ -263,6 +281,8 @@ export function TradePanel({
       requestTravelPasses,
       offerJailCards,
       requestJailCards,
+      offerConnectionCards,
+      requestConnectionCards,
     })
     onClose()
   }
@@ -404,6 +424,19 @@ export function TradePanel({
                         onChange={cashChange(setOfferJailCards, player.jailCards)}
                       />
                     </label>
+                    <label className="trade-cash">
+                      关系户（{player.connectionCards}）
+                      <input
+                        type="number"
+                        min={0}
+                        max={player.connectionCards}
+                        value={offerConnectionCards}
+                        onChange={cashChange(
+                          setOfferConnectionCards,
+                          player.connectionCards,
+                        )}
+                      />
+                    </label>
                   </div>
                   <div className="trade-list">
                     {myTiles.length === 0 && <span className="trade-empty">尚无地产</span>}
@@ -446,6 +479,19 @@ export function TradePanel({
                         max={partner.jailCards}
                         value={requestJailCards}
                         onChange={cashChange(setRequestJailCards, partner.jailCards)}
+                      />
+                    </label>
+                    <label className="trade-cash">
+                      关系户（{partner.connectionCards}）
+                      <input
+                        type="number"
+                        min={0}
+                        max={partner.connectionCards}
+                        value={requestConnectionCards}
+                        onChange={cashChange(
+                          setRequestConnectionCards,
+                          partner.connectionCards,
+                        )}
                       />
                     </label>
                   </div>

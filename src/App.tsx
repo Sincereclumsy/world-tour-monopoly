@@ -542,8 +542,14 @@ export default function App() {
     if (!game) return
     const player = game.players[game.current]
     if (!player) return
-    if (usePass ? player.travelPasses <= 0 : player.cash < TRAVEL_COST) return
-    setTravelUsePass(usePass)
+    const free = game.pending?.type === 'travel' && Boolean(game.pending.free)
+    if (
+      !free &&
+      (usePass ? player.travelPasses <= 0 : player.cash < TRAVEL_COST)
+    ) {
+      return
+    }
+    setTravelUsePass(free ? false : usePass)
     setTravelSelecting(true)
     setTravelTarget(null)
   }

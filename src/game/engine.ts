@@ -88,6 +88,8 @@ export function createGame(
     jailCards: 0,
     travelPasses: 0,
     fastForwardCards: 0,
+    connectionCards: 0,
+    connectionStage: null,
     forceRollTwelve: false,
     bankrupt: false,
     tradeBonusRound: -1,
@@ -141,6 +143,7 @@ export function createGame(
     doubleLossArmed: false,
     doubleGainArmed: false,
     vatAmount: VAT_START,
+    direction: 1,
     wealthRanking: [],
     cooperation: null,
     cooperationInvite: null,
@@ -291,6 +294,10 @@ export function reduce(state: GameState, action: Action): GameState {
       return doChooseDuelOpponent(s, action.opponentId)
     case 'USE_FAST_FORWARD':
       return doUseFastForward(s)
+    case 'USE_CONNECTION_CARD':
+      return doUseConnectionCard(s)
+    case 'SKIP_CONNECTION_TURN':
+      return doSkipConnectionTurn(s)
     case 'BUILD':
       return doBuild(s, action.tileId)
     case 'SELL_HOUSE':
@@ -398,6 +405,24 @@ function firstActiveTycoon(s: GameState): number {
   return index >= 0 ? index : 0
 }
 
+function beginTycoonTurn(s: GameState, next: number) {
+  s.current = next
+  const nextPlayer = s.players[next]
+  if (nextPlayer.connectionStage === 'travel') {
+    s.pending = {
+      type: 'travel',
+      tileId: nextPlayer.pos,
+      note: '关系户：选择任意一个格子直接抵达。',
+      free: true,
+    }
+    s.phase = 'pending'
+    addLog(s, `${nextPlayer.name} 使用「关系户」，可任选一个格子抵达。`)
+    return
+  }
+  s.phase = 'roll'
+  addLog(s, `轮到 ${nextPlayer.name}。`)
+}
+
 function setAck(s: GameState, text: string) {
   s.pending = { type: 'ack', text }
   s.phase = 'pending'
@@ -408,6 +433,7 @@ function setAck(s: GameState, text: string) {
 function doRoll(s: GameState): GameState {
   if (s.phase !== 'roll') return s
   const p = currentPlayer(s)
+  if (p.connectionStage) return s
   if (p.bankrupt) {
     advance(s)
     return s
@@ -521,9 +547,7 @@ function doBankOffer(s: GameState, tileId: number, price: number): GameState {
     s,
     `${s.bank.name}挂牌「${tile.name}」，团队可支付 $${offerPrice} 买下。`,
   )
-  s.phase = 'roll'
-  s.current = firstActiveTycoon(s)
-  addLog(s, `轮到 ${s.players[s.current].name}。`)
+  beginTycoonTurn(s, firstActiveTycoon(s))
   return s
 }
 
@@ -532,9 +556,7 @@ function doBankSkipOffer(s: GameState): GameState {
   s.bank.offerTileId = null
   s.bank.offerPrice = 0
   addLog(s, `${s.bank.name}本轮不挂牌，继续收取银行地产过路费。`)
-  s.phase = 'roll'
-  s.current = firstActiveTycoon(s)
-  addLog(s, `轮到 ${s.players[s.current].name}。`)
+  beginTycoonTurn(s, firstActiveTycoon(s))
   return s
 }
 
@@ -636,13 +658,20 @@ function doEndTurn(s: GameState): GameState {
 function doTravel(s: GameState, tileId: number, usePass = false): GameState {
   if (s.phase !== 'pending' || s.pending?.type !== 'travel') return s
 
+  const travelPending = s.pending
+  const free = Boolean(travelPending.free)
   const p = currentPlayer(s)
   const tile = BOARD[tileId]
   if (!tile || tile.type === 'jail') return s
-  if (usePass ? p.travelPasses <= 0 : p.cash < TRAVEL_COST) return s
+  if (!free && (usePass ? p.travelPasses <= 0 : p.cash < TRAVEL_COST)) return s
 
   let costText = ''
-  if (usePass) {
+  if (free) {
+    p.connectionStage = null
+    p.inJail = false
+    p.jailTurns = 0
+    costText = '使用关系户，'
+  } else if (usePass) {
     p.travelPasses -= 1
     costText = '使用免费旅游卡，'
   } else {
@@ -652,7 +681,7 @@ function doTravel(s: GameState, tileId: number, usePass = false): GameState {
   }
   s.pending = null
   p.pos = tileId
-  const actionText = `${costText}旅游前往「${tile.name}」。`
+  const actionText = `${costText}${free ? '' : '旅游'}前往「${tile.name}」。`
   const ctx: Ctx = { msgs: [actionText] }
   addLog(s, `${p.name} ${actionText}`)
 
@@ -674,8 +703,17 @@ function doTravel(s: GameState, tileId: number, usePass = false): GameState {
 
 function doDeclineTravel(s: GameState): GameState {
   if (s.phase !== 'pending' || s.pending?.type !== 'travel') return s
+  const free = Boolean(s.pending.free)
   const p = currentPlayer(s)
   s.pending = null
+  if (free) {
+    p.connectionStage = null
+    p.inJail = false
+    p.jailTurns = 0
+    addLog(s, `${p.name} 放弃「关系户」的目的地，留在监狱。`)
+    setAck(s, `${p.name} 放弃「关系户」的目的地。`)
+    return s
+  }
   addLog(s, `${p.name} 放弃旅游，留在原地。`)
   setAck(s, `${p.name} 放弃旅游，停在旅游格原地。`)
   return s
@@ -810,6 +848,36 @@ function doUseFastForward(s: GameState): GameState {
   return s
 }
 
+function doUseConnectionCard(s: GameState): GameState {
+  if (s.phase !== 'roll') return s
+  const p = currentPlayer(s)
+  if (p.connectionCards <= 0 || p.connectionStage || p.inJail) return s
+
+  p.connectionCards -= 1
+  p.pos = JAIL_POS
+  p.inJail = true
+  p.jailTurns = 0
+  p.connectionStage = 'skip'
+  s.extraRoll = false
+  s.doublesCount = 0
+  addLog(
+    s,
+    `${p.name} 使用「关系户」直接进入监狱，下一回合只能跳过，再下一回合可任选目的地。`,
+  )
+  advance(s)
+  return s
+}
+
+function doSkipConnectionTurn(s: GameState): GameState {
+  if (s.phase !== 'roll') return s
+  const p = currentPlayer(s)
+  if (p.connectionStage !== 'skip') return s
+  p.connectionStage = 'travel'
+  addLog(s, `${p.name} 使用「关系户」跳过本回合；下一回合可任选一个格子抵达。`)
+  advance(s)
+  return s
+}
+
 /* ------------------------------ property mgmt ---------------------------- */
 
 function isTileBlocked(s: GameState, tileId: number): boolean {
@@ -939,11 +1007,25 @@ function doTrade(s: GameState, action: Extract<Action, { type: 'TRADE' }>): Game
   )
   const offerJailCards = Math.max(0, Math.floor(Number(action.offerJailCards) || 0))
   const requestJailCards = Math.max(0, Math.floor(Number(action.requestJailCards) || 0))
+  const offerConnectionCards = Math.max(
+    0,
+    Math.floor(Number(action.offerConnectionCards) || 0),
+  )
+  const requestConnectionCards = Math.max(
+    0,
+    Math.floor(Number(action.requestConnectionCards) || 0),
+  )
   if (offerCash > Math.max(0, from.cash) || requestCash > to.cash) return s
   if (offerTravelPasses > from.travelPasses || requestTravelPasses > to.travelPasses) {
     return s
   }
   if (offerJailCards > from.jailCards || requestJailCards > to.jailCards) return s
+  if (
+    offerConnectionCards > from.connectionCards ||
+    requestConnectionCards > to.connectionCards
+  ) {
+    return s
+  }
 
   const offerTiles = [...new Set(action.offerTiles)]
   const requestTiles = [...new Set(action.requestTiles)]
@@ -956,7 +1038,9 @@ function doTrade(s: GameState, action: Extract<Action, { type: 'TRADE' }>): Game
     offerTravelPasses === 0 &&
     requestTravelPasses === 0 &&
     offerJailCards === 0 &&
-    requestJailCards === 0
+    requestJailCards === 0 &&
+    offerConnectionCards === 0 &&
+    requestConnectionCards === 0
   ) {
     return s
   }
@@ -987,6 +1071,10 @@ function doTrade(s: GameState, action: Extract<Action, { type: 'TRADE' }>): Game
   to.jailCards += offerJailCards
   to.jailCards -= requestJailCards
   from.jailCards += requestJailCards
+  from.connectionCards -= offerConnectionCards
+  to.connectionCards += offerConnectionCards
+  to.connectionCards -= requestConnectionCards
+  from.connectionCards += requestConnectionCards
 
   for (const id of offerTiles) s.ownership[id] = to.id
   for (const id of requestTiles) s.ownership[id] = from.id
@@ -998,11 +1086,13 @@ function doTrade(s: GameState, action: Extract<Action, { type: 'TRADE' }>): Game
   if (offerCash > 0) parts.push(`$${offerCash}`)
   if (offerTravelPasses > 0) parts.push(`免费旅游卡×${offerTravelPasses}`)
   if (offerJailCards > 0) parts.push(`出狱卡×${offerJailCards}`)
+  if (offerConnectionCards > 0) parts.push(`关系户×${offerConnectionCards}`)
   const received: string[] = []
   if (requestedNames) received.push(requestedNames)
   if (requestCash > 0) received.push(`$${requestCash}`)
   if (requestTravelPasses > 0) received.push(`免费旅游卡×${requestTravelPasses}`)
   if (requestJailCards > 0) received.push(`出狱卡×${requestJailCards}`)
+  if (requestConnectionCards > 0) received.push(`关系户×${requestConnectionCards}`)
   addLog(
     s,
     `${from.name} 与 ${to.name} 达成交易：${parts.join(' + ') || '无'} ⇄ ${received.join(' + ') || '无'}。`,
@@ -1499,9 +1589,7 @@ function finishAdvance(s: GameState) {
     if (!s.players[next].bankrupt) break
   }
 
-  s.current = next
-  s.phase = 'roll'
-  addLog(s, `轮到 ${s.players[next].name}。`)
+  beginTycoonTurn(s, next)
 }
 
 function collectMaintenanceFees(s: GameState): MaintenanceFee[] {
@@ -1572,15 +1660,22 @@ function endByAssets(s: GameState) {
 
 function moveAndResolve(s: GameState, p: Player, steps: number) {
   const old = p.pos
-  const target = (old + steps) % BOARD.length
-  const passedGo = old + steps >= BOARD.length
+  const signedSteps = steps * s.direction
+  const target =
+    (old + signedSteps + BOARD.length) % BOARD.length
+  const passedGo =
+    s.direction > 0
+      ? old + steps >= BOARD.length
+      : old > 0 && old - steps <= 0
 
   p.pos = target
 
   const ctx: Ctx = { msgs: [] }
   if (passedGo) {
     gainCash(s, p, GO_SALARY, '经过起点，领取')
-    ctx.msgs.push(`经过起点，领取 $${GO_SALARY}。`)
+    ctx.msgs.push(
+      `${s.direction < 0 ? '逆时针' : ''}经过起点，领取 $${GO_SALARY}。`,
+    )
   }
 
   resolveTile(s, p, target, 0, ctx)
@@ -1943,6 +2038,19 @@ function applyCard(s: GameState, p: Player, card: CardDef, depth: number, ctx: C
       return
     }
 
+    case 'connectionCard': {
+      p.connectionCards += 1
+      addLog(s, `${p.name} 获得一张「关系户」，可以保留或作为交易筹码。`)
+      return
+    }
+
+    case 'reverseDirection': {
+      s.direction = -1
+      addLog(s, `${p.name} 触发「晕头转向」：所有玩家改为逆时针移动。`)
+      ctx.msgs.push('所有玩家改为逆时针移动。')
+      return
+    }
+
     case 'jail': {
       sendToJail(s, p)
       ctx.msgs.push('被送进监狱。')
@@ -1962,11 +2070,18 @@ function applyCard(s: GameState, p: Player, card: CardDef, depth: number, ctx: C
 
     case 'moveBy': {
       const old = p.pos
-      const target = (old + effect.steps) % BOARD.length
+      const signedSteps = effect.steps * s.direction
+      const target = (old + signedSteps + BOARD.length) % BOARD.length
+      const passedGo =
+        s.direction > 0
+          ? old + effect.steps >= BOARD.length
+          : old > 0 && old - effect.steps <= 0
       p.pos = target
-      if (target < old) {
+      if (passedGo) {
         gainCash(s, p, GO_SALARY, '经过起点，领取')
-        ctx.msgs.push(`经过起点，领取 $${GO_SALARY}。`)
+        ctx.msgs.push(
+          `${s.direction < 0 ? '逆时针' : ''}经过起点，领取 $${GO_SALARY}。`,
+        )
       }
       resolveTile(s, p, target, depth + 1, ctx)
       return

@@ -94,7 +94,7 @@ export function TilePreview({ state, tileId, style }: Props) {
           : tile.type === 'jail'
             ? '路过探监 · 可保释'
             : tile.type === 'bonus'
-              ? `领取 ${money(tile.amount ?? 0)} 旅游津贴`
+              ? `领取 ${money(tile.amount ?? 0)} 津贴`
               : tile.type === 'tax'
                 ? tile.taxMode === 'percent'
                   ? `缴纳当前现金的 ${tile.taxPercent ?? INCOME_TAX_PERCENT}%`

@@ -47,6 +47,8 @@ export interface Player {
   jailCards: number
   travelPasses: number
   fastForwardCards: number
+  connectionCards: number
+  connectionStage: 'skip' | 'travel' | null
   forceRollTwelve: boolean
   bankrupt: boolean
   tradeBonusRound: number
@@ -148,7 +150,7 @@ export type Pending =
       step: number
       special?: boolean
     }
-  | { type: 'travel'; tileId: number; note: string }
+  | { type: 'travel'; tileId: number; note: string; free?: boolean }
   | { type: 'cardBlock'; cardId: string; text: string; note: string }
   | { type: 'cardParity'; cardId: string; text: string; note: string }
   | {
@@ -192,6 +194,8 @@ export interface GameState {
   doubleGainArmed: boolean
   /** 增值税当前税额，随每次缴纳上调。 */
   vatAmount: number
+  /** 1 = 顺时针；-1 = 逆时针。 */
+  direction: 1 | -1
   wealthRanking: WealthEntry[]
   cooperation: Cooperation | null
   cooperationInvite: CooperationInvite | null
@@ -217,6 +221,8 @@ export type Action =
   | { type: 'CHOOSE_DUEL_TILE'; tileId: number }
   | { type: 'CHOOSE_DUEL_OPPONENT'; opponentId: number }
   | { type: 'USE_FAST_FORWARD' }
+  | { type: 'USE_CONNECTION_CARD' }
+  | { type: 'SKIP_CONNECTION_TURN' }
   | { type: 'BUILD'; tileId: number }
   | { type: 'SELL_HOUSE'; tileId: number }
   | { type: 'MORTGAGE'; tileId: number }
@@ -232,6 +238,8 @@ export type Action =
       requestTravelPasses?: number
       offerJailCards?: number
       requestJailCards?: number
+      offerConnectionCards?: number
+      requestConnectionCards?: number
     }
   | { type: 'BID'; bidderId?: number; increment?: number }
   | { type: 'AUCTION_PASS'; bidderId?: number }

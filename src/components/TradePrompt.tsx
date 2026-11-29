@@ -23,11 +23,13 @@ export function TradePrompt({ state, offer, onAccept, onDecline }: Props) {
     tiles: number[],
     travelPasses = 0,
     jailCards = 0,
+    connectionCards = 0,
   ) => {
     const names = tiles.map((id) => BOARD[id]?.name).filter(Boolean)
     if (cash > 0) names.push(money(cash))
     if (travelPasses > 0) names.push(`免费旅游卡×${travelPasses}`)
     if (jailCards > 0) names.push(`出狱卡×${jailCards}`)
+    if (connectionCards > 0) names.push(`关系户×${connectionCards}`)
     return names.length > 0 ? names.join(' + ') : '无'
   }
 
@@ -36,12 +38,14 @@ export function TradePrompt({ state, offer, onAccept, onDecline }: Props) {
     offer.offerTiles,
     offer.offerTravelPasses,
     offer.offerJailCards,
+    offer.offerConnectionCards,
   )
   const toGives = summarize(
     offer.requestCash,
     offer.requestTiles,
     offer.requestTravelPasses,
     offer.requestJailCards,
+    offer.requestConnectionCards,
   )
   const respond = (accept: boolean) => {
     if (submitted.current) return

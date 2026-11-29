@@ -180,7 +180,7 @@ export function Tile({
             <span className={`tile-name ${tile.name.length >= 4 ? 'is-long' : ''}`}>
               {tile.name}
             </span>
-            <span className="tile-price is-bonus">+${tile.amount ?? 0}</span>
+            <span className="tile-price">+${tile.amount ?? 0}</span>
           </>
         )}
 

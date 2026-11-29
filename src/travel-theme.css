@@ -1072,14 +1072,7 @@ input:focus-visible {
 }
 
 .tile-bonus {
-  background:
-    radial-gradient(circle at 50% 38%, rgba(47, 122, 118, 0.16), transparent 64%),
-    linear-gradient(160deg, #fffaf0, #eef4e6);
-}
-
-.tile-price.is-bonus {
-  color: var(--teal);
-  font-weight: 800;
+  background: #f7e8d1;
 }
 
 .tile-travel .corner-sub {
@@ -4670,6 +4663,15 @@ input:focus-visible {
   display: block;
   margin-top: 3px;
   color: #8c8572;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.03em;
+}
+
+.direction-line {
+  display: block;
+  margin-top: 3px;
+  color: var(--coral-deep);
   font-family: var(--mono);
   font-size: 8px;
   letter-spacing: 0.03em;

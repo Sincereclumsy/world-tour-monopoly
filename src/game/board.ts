@@ -187,7 +187,7 @@ export const GROUP_ORDER: GroupId[] = [
 export const BOARD: TileDef[] = [
   { id: 0, type: 'go', name: '起点' },
   { id: 1, type: 'property', name: '马德里', en: 'MADRID', group: 'spain', price: 60, rent: 6 },
-  { id: 2, type: 'bonus', name: '旅游津贴', en: 'TRAVEL GRANT', amount: 60 },
+  { id: 2, type: 'bonus', name: '津贴', en: 'TRAVEL GRANT', amount: 60 },
   { id: 3, type: 'property', name: '巴塞罗那', en: 'BARCELONA', group: 'spain', price: 60, rent: 6 },
   { id: 4, type: 'chance', name: '机会' },
   { id: 5, type: 'property', name: '里约热内卢', en: 'RIO DE JANEIRO', group: 'brazil', price: 100, rent: 10 },

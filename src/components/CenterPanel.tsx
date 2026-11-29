@@ -91,6 +91,8 @@ export function CenterPanel({
     state.mode === 'bank' && state.bank?.offerTileId != null
       ? BOARD[state.bank.offerTileId]
       : null
+  const connectionStage = player.connectionStage
+  const freeTravel = pending?.type === 'travel' && Boolean(pending.free)
   const group = buyTile?.group ? GROUP_INFO[buyTile.group] : null
   const groupTiles = buyTile?.group ? GROUP_TILES[buyTile.group] : []
   const ownedInGroup = buyTile?.group
@@ -257,7 +259,7 @@ export function CenterPanel({
         </div>
       )}
 
-      {state.phase === 'roll' && !player.inJail && canControl && (
+      {state.phase === 'roll' && !player.inJail && !connectionStage && canControl && (
         <div className="roll-zone">
           <button
             className="btn primary roll-btn"
@@ -276,6 +278,15 @@ export function CenterPanel({
               onClick={() => dispatch({ type: 'USE_FAST_FORWARD' })}
             >
               使用火速前进（{player.fastForwardCards}）
+            </button>
+          )}
+          {player.connectionCards > 0 && (
+            <button
+              className="btn ghost sm"
+              disabled={disabled}
+              onClick={() => dispatch({ type: 'USE_CONNECTION_CARD' })}
+            >
+              使用关系户（{player.connectionCards}）
             </button>
           )}
           {state.extraRoll && <span className="doubles-hint">双数加成 · 本回合可再掷一次</span>}
@@ -327,7 +338,22 @@ export function CenterPanel({
         </div>
       )}
 
-      {state.phase === 'roll' && player.inJail && canControl && (
+      {state.phase === 'roll' && connectionStage === 'skip' && canControl && (
+        <div className="action-stack connection-stage-card">
+          <span className="side-kicker">CONNECTION CARD</span>
+          <strong>关系户：本回合只能跳过</strong>
+          <p>进入监狱后的下一回合不能行动；再下一回合可任选一个格子抵达。</p>
+          <button
+            className="btn primary"
+            disabled={disabled}
+            onClick={() => dispatch({ type: 'SKIP_CONNECTION_TURN' })}
+          >
+            跳过本回合
+          </button>
+        </div>
+      )}
+
+      {state.phase === 'roll' && player.inJail && !connectionStage && canControl && (
         <div className="action-stack">
           <button
             className="btn primary"
@@ -529,56 +555,74 @@ export function CenterPanel({
       )}
 
       {!animating && pending?.type === 'travel' && canControl && !travelSelecting && (
-        <div className="event-card travel-choice-card">
-          <div className="event-kicker">TRAVEL DESK · WORLD TOUR</div>
+        <div className={`event-card travel-choice-card ${freeTravel ? 'is-connection' : ''}`}>
+          <div className="event-kicker">
+            {freeTravel ? 'CONNECTION · FREE ARRIVAL' : 'TRAVEL DESK · WORLD TOUR'}
+          </div>
           <div className="event-title-row">
-            <span className="event-title">旅游</span>
-            <span className="event-en">TRAVEL</span>
+            <span className="event-title">{freeTravel ? '关系户' : '旅游'}</span>
+            <span className="event-en">{freeTravel ? 'CONNECTION' : 'TRAVEL'}</span>
           </div>
           <div className="event-stats">
             <span>
-              费用 <b>{money(TRAVEL_COST)}</b>
+              费用 <b>{freeTravel ? '免费' : money(TRAVEL_COST)}</b>
             </span>
             <span>
               当前现金 <b>{money(player.cash)}</b>
             </span>
           </div>
           <p className="card-draw-text">
-            「支付 {money(TRAVEL_COST)}，任选一个目的地直接到达」
+            {freeTravel
+              ? '使用关系户，任选一个目的地直接抵达。'
+              : `「支付 ${money(TRAVEL_COST)}，任选一个目的地直接到达」`}
           </p>
           <p className="event-note">
             监狱格不可前往；直接到达不会领取经过起点的工资。
           </p>
           <div className="event-actions">
-            <button
-              className="btn primary"
-              disabled={disabled || player.cash < TRAVEL_COST}
-              onClick={() => onBeginTravel(false)}
-            >
-              支付 {money(TRAVEL_COST)} 旅游
-            </button>
-            {player.travelPasses > 0 && (
+            {freeTravel ? (
               <button
                 className="btn primary"
                 disabled={disabled}
-                onClick={() => onBeginTravel(true)}
+                onClick={() => onBeginTravel(false)}
               >
-                使用免费旅游卡（{player.travelPasses}）
+                选择目的地（关系户）
               </button>
+            ) : (
+              <>
+                <button
+                  className="btn primary"
+                  disabled={disabled || player.cash < TRAVEL_COST}
+                  onClick={() => onBeginTravel(false)}
+                >
+                  支付 {money(TRAVEL_COST)} 旅游
+                </button>
+                {player.travelPasses > 0 && (
+                  <button
+                    className="btn primary"
+                    disabled={disabled}
+                    onClick={() => onBeginTravel(true)}
+                  >
+                    使用免费旅游卡（{player.travelPasses}）
+                  </button>
+                )}
+                <button className="btn ghost" disabled={disabled} onClick={onDeclineTravel}>
+                  放弃，留在原地
+                </button>
+              </>
             )}
-            <button className="btn ghost" disabled={disabled} onClick={onDeclineTravel}>
-              放弃，留在原地
-            </button>
           </div>
-          {player.cash < TRAVEL_COST && player.travelPasses === 0 && (
+          {!freeTravel && player.cash < TRAVEL_COST && player.travelPasses === 0 && (
             <p className="event-note">现金不足 {money(TRAVEL_COST)}，只能放弃旅游。</p>
           )}
         </div>
       )}
 
       {!animating && pending?.type === 'travel' && canControl && travelSelecting && (
-        <div className="event-card travel-choice-card is-selecting">
-          <div className="event-kicker">TRAVEL DESK · CHOOSING</div>
+        <div className={`event-card travel-choice-card is-selecting ${freeTravel ? 'is-connection' : ''}`}>
+          <div className="event-kicker">
+            {freeTravel ? 'CONNECTION · CHOOSING' : 'TRAVEL DESK · CHOOSING'}
+          </div>
           <div className="event-title-row">
             <span className="event-title">
               {travelTarget !== null ? BOARD[travelTarget].name : '选择目的地'}
@@ -591,7 +635,11 @@ export function CenterPanel({
           {travelTarget !== null ? (
             <p className="card-draw-text">
               前往「{BOARD[travelTarget].name}」，确认后
-              {travelUsePass ? '消耗 1 张免费旅游卡。' : `支付 ${money(TRAVEL_COST)}。`}
+              {freeTravel
+                ? '使用关系户直接抵达。'
+                : travelUsePass
+                  ? '消耗 1 张免费旅游卡。'
+                  : `支付 ${money(TRAVEL_COST)}。`}
             </p>
           ) : (
             <p className="card-draw-text">点击棋盘目的地</p>
@@ -602,15 +650,18 @@ export function CenterPanel({
               disabled={
                 disabled ||
                 travelTarget === null ||
-                (travelUsePass
-                  ? player.travelPasses <= 0
-                  : player.cash < TRAVEL_COST)
+                (!freeTravel &&
+                  (travelUsePass
+                    ? player.travelPasses <= 0
+                    : player.cash < TRAVEL_COST))
               }
               onClick={onConfirmTravel}
             >
-              {travelUsePass
-                ? '确认前往（免费旅游卡）'
-                : `确认前往（${money(TRAVEL_COST)}）`}
+              {freeTravel
+                ? '确认前往（关系户）'
+                : travelUsePass
+                  ? '确认前往（免费旅游卡）'
+                  : `确认前往（${money(TRAVEL_COST)}）`}
             </button>
             <button
               className="btn ghost"
@@ -629,18 +680,31 @@ export function CenterPanel({
         </div>
       )}
 
+      {state.phase === 'roll' && connectionStage === 'skip' && !canControl && (
+        <div className="event-card travel-wait-card">
+          <div className="event-kicker">CONNECTION CARD</div>
+          <p className="online-card-wait">
+            等待 {player.name} 跳过本回合
+          </p>
+        </div>
+      )}
+
       {!animating && pending?.type === 'travel' && !canControl && (
         <div className="event-card travel-wait-card">
-          <div className="event-kicker">TRAVEL DESK · WORLD TOUR</div>
+          <div className="event-kicker">
+            {freeTravel ? 'CONNECTION · FREE ARRIVAL' : 'TRAVEL DESK · WORLD TOUR'}
+          </div>
           <div className="event-title-row">
-            <span className="event-title">旅游</span>
-            <span className="event-en">TRAVEL</span>
+            <span className="event-title">{freeTravel ? '关系户' : '旅游'}</span>
+            <span className="event-en">{freeTravel ? 'CONNECTION' : 'TRAVEL'}</span>
           </div>
           <p className="card-draw-text">
-            「支付 {money(TRAVEL_COST)}，任选一个目的地直接到达」
+            {freeTravel
+              ? '使用关系户，任选一个目的地直接抵达。'
+              : `「支付 ${money(TRAVEL_COST)}，任选一个目的地直接到达」`}
           </p>
           <p className="online-card-wait">
-            等待 {player.name} 选择旅游目的地，或放弃并留在原地
+            等待 {player.name} 选择目的地
           </p>
         </div>
       )}

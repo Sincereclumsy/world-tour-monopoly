@@ -78,16 +78,21 @@ export function Board({
         const next = { ...prev }
         for (const player of moving) {
           const current = next[player.id] ?? player.pos
-          const distance = (player.pos - current + RING) % RING
+          const forward = (player.pos - current + RING) % RING
+          const backward = (current - player.pos + RING) % RING
+          const distance = state.direction < 0 ? backward : forward
           if (distance === 0) continue
-          next[player.id] = distance > 14 ? player.pos : (current + 1) % RING
+          next[player.id] =
+            distance > 14
+              ? player.pos
+              : (current + state.direction + RING) % RING
         }
         return next
       })
     }, delay)
 
     return () => window.clearTimeout(timer)
-  }, [display, state.players])
+  }, [display, state.players, state.direction])
 
   const currentId = state.players[state.current]?.id ?? -1
 

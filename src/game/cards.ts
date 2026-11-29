@@ -14,6 +14,8 @@ export type CardEffect =
   | { kind: 'fastForward' }
   | { kind: 'retreatAll'; steps: number }
   | { kind: 'doubleGain' }
+  | { kind: 'connectionCard' }
+  | { kind: 'reverseDirection' }
 
 export interface CardDef {
   id: string
@@ -67,6 +69,16 @@ export const CHANCE_CARDS: CardDef[] = [
     text: '泡沫经济：任何玩家下一次获得收益时收益翻倍，随后解除',
     effect: { kind: 'doubleGain' },
   },
+  {
+    id: 'tConnection',
+    text: '关系户：保留，使用后直接进入监狱；下一回合只能跳过，再下一回合可任选一个格子抵达；可作为交易筹码',
+    effect: { kind: 'connectionCard' },
+  },
+  {
+    id: 'tDizzy',
+    text: '晕头转向：所有玩家改为逆时针移动',
+    effect: { kind: 'reverseDirection' },
+  },
 ]
 
 /** 机会牌库初始内容；同名牌用重复 id 表示。 */
@@ -83,6 +95,8 @@ export const CHANCE_DECK_INITIAL: string[] = [
   'tRetreat',
   'tRetreat',
   'tBubble',
+  'tConnection',
+  'tDizzy',
 ]
 
 export const CHEST_CARDS: CardDef[] = [

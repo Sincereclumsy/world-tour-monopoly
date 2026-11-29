@@ -39,6 +39,8 @@ export interface TradeOffer {
   requestTravelPasses?: number
   offerJailCards?: number
   requestJailCards?: number
+  offerConnectionCards?: number
+  requestConnectionCards?: number
 }
 
 export interface TradeProposal {
@@ -51,6 +53,8 @@ export interface TradeProposal {
   requestTravelPasses?: number
   offerJailCards?: number
   requestJailCards?: number
+  offerConnectionCards?: number
+  requestConnectionCards?: number
 }
 
 export type OnlinePhase =

@@ -127,6 +127,15 @@ function WealthRow({
           {coalitionMember && <span className="coop-tag">联合</span>}
           {player.inJail && <span className="jail-tag">狱</span>}
           {player.jailCards > 0 && <span className="card-tag">出狱卡 ×{player.jailCards}</span>}
+          {player.connectionCards > 0 && (
+            <span className="card-tag">关系户 ×{player.connectionCards}</span>
+          )}
+          {player.connectionStage === 'skip' && (
+            <span className="card-tag">下回合跳过</span>
+          )}
+          {player.connectionStage === 'travel' && (
+            <span className="card-tag">待选目的地</span>
+          )}
         </div>
         <div className="player-cash-row">
           <span className="player-cash">{money(player.cash)}</span>
@@ -262,6 +271,9 @@ export function SidePanel({
             机会牌库 {state.chanceDeck.length} 张
             {state.chanceDeck.length === 0 && ' · 已耗尽，机会格转为命运'}
           </span>
+          {state.direction < 0 && (
+            <span className="direction-line">移动方向：逆时针</span>
+          )}
           {(state.doubleLossArmed || state.doubleGainArmed) && (
             <span className="global-effect-line">
               {state.doubleLossArmed && '雪上加霜：下次支出翻倍'}
