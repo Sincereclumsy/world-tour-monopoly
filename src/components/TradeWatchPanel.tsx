@@ -1,7 +1,6 @@
 import { BOARD } from '../game/board'
 import type { GameState } from '../game/types'
 import type { TradeOffer } from '../online/types'
-import { MiniBoard } from './MiniBoard'
 
 interface Props {
   state: GameState
@@ -31,10 +30,6 @@ export function TradeWatchPanel({ state, offer, localPlayerId = null }: Props) {
   const from = state.players[offer.fromId]
   const to = state.players[offer.toId]
   if (!from || !to) return null
-
-  const highlight: Record<number, string> = {}
-  for (const id of offer.offerTiles) highlight[id] = '#2F7A76'
-  for (const id of offer.requestTiles) highlight[id] = '#D95D4E'
 
   const isProposer = localPlayerId === offer.fromId
   const message = isProposer
@@ -118,15 +113,6 @@ export function TradeWatchPanel({ state, offer, localPlayerId = null }: Props) {
               </div>
             </div>
           </div>
-
-          <aside className="trade-watch-map">
-            <MiniBoard
-              state={state}
-              highlight={highlight}
-              title="交易地图"
-              caption="前两字 = 城市 · 青边 = 发起方给出 · 红边 = 对方收进 · 底色 = 归属"
-            />
-          </aside>
         </div>
       </div>
     </div>

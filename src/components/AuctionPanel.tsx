@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { BOARD, GROUP_INFO } from '../game/board'
 import type { Action, GameState, Pending } from '../game/types'
 import type { CelebrationInput } from './CenterCelebration'
-import { MiniBoard } from './MiniBoard'
 import type { ToastInput } from './Toast'
 
 type AuctionPending = Extract<NonNullable<Pending>, { type: 'auction' }>
@@ -234,15 +233,6 @@ export function AuctionPanel({
             })}
         </div>
           </div>
-          <aside className="auction-map">
-            <MiniBoard
-              state={state}
-              highlight={{ [tile.id]: group?.color ?? '#D9A441' }}
-              title="拍卖地图"
-              focusLabel={`拍卖 · ${tile.name}`}
-              caption="前两字 = 城市 · 底色 = 所属玩家 · 高亮 = 拍卖地产"
-            />
-          </aside>
         </div>
 
         <div className="auction-actions">

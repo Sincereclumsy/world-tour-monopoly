@@ -1264,6 +1264,72 @@ input:focus-visible {
   box-shadow: inset 0 0 0 1px #cdbfa5;
 }
 
+/* 操作弹窗嵌在棋盘中央，不再遮住整张棋盘。 */
+.board-dialog-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(4px, 0.8vmin, 10px);
+  pointer-events: none;
+}
+
+.board-dialog-layer .manager-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: auto;
+  padding: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+
+.board-dialog-layer .manager-panel {
+  width: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 14px;
+  pointer-events: auto;
+  animation: none;
+}
+
+.board-dialog-layer .manager-head {
+  padding: 13px 16px 11px;
+}
+
+.board-dialog-layer .manager-body {
+  padding: 11px 16px;
+}
+
+.board-dialog-layer .manager-foot {
+  padding: 9px 16px;
+}
+
+@media (max-width: 720px) {
+  .board-dialog-layer {
+    padding: 2px;
+  }
+
+  .board-dialog-layer .manager-panel {
+    border-radius: 10px;
+  }
+
+  .board-dialog-layer .manager-head {
+    padding: 10px 12px 8px;
+  }
+
+  .board-dialog-layer .manager-body {
+    padding: 8px 12px;
+  }
+
+  .board-dialog-layer .manager-foot {
+    padding: 8px 12px;
+  }
+}
+
 .board-center::before {
   opacity: 0.58;
   background-image:
@@ -3962,7 +4028,7 @@ input:focus-visible {
 
 .auction-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   align-items: start;
   padding: 0 24px 12px;
@@ -3990,7 +4056,7 @@ input:focus-visible {
 .trade-confirm-layout,
 .trade-watch-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   align-items: start;
 }

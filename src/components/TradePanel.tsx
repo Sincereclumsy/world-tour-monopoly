@@ -10,7 +10,6 @@ import {
   houseInvestment,
 } from '../game/board'
 import { playTradeProposal } from '../sound'
-import { MiniBoard } from './MiniBoard'
 import type { TradeProposal } from '../online/types'
 import type { Action, GameState, GroupId, Player, TileDef } from '../game/types'
 import type { ToastInput } from './Toast'
@@ -124,9 +123,6 @@ export function TradePanel({
   const requestSummary = [summarize(requestCash, requestTiles), requestCardSummary]
     .filter((part) => part && part !== '无')
     .join(' + ') || '无'
-  const mapHighlight: Record<number, string> = {}
-  for (const id of offerTiles) mapHighlight[id] = '#2F7A76'
-  for (const id of requestTiles) mapHighlight[id] = '#D95D4E'
   const hasOffer =
     offerCash > 0 ||
     requestCash > 0 ||
@@ -461,14 +457,6 @@ export function TradePanel({
                   </div>
                 </section>
                 </div>
-                <aside className="trade-board-aside">
-                  <MiniBoard
-                    state={state}
-                    highlight={mapHighlight}
-                    title="交易地图"
-                    caption={`前两字 = 城市 · 青边 = ${player.name} 给出 · 红边 = ${partner.name} 收进 · 底色 = 归属`}
-                  />
-                </aside>
               </div>
 
               {renderImpact()}
@@ -542,14 +530,6 @@ export function TradePanel({
                 </button>
               </div>
               </div>
-              <aside className="trade-board-aside">
-                <MiniBoard
-                  state={state}
-                  highlight={mapHighlight}
-                  title="交易地图"
-                  caption={`前两字 = 城市 · 青边 = ${player.name} 给出 · 红边 = ${partner.name} 收进 · 底色 = 归属`}
-                />
-              </aside>
             </div>
           </div>
         )}

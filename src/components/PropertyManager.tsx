@@ -229,6 +229,7 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
                               color: GROUP_INFO[tile.group!].color,
                             })
                             dispatch({ type: 'BUILD', tileId: tile.id })
+                            onClose()
                           }}
                         >
                           {level >= HOTEL_LEVEL ? '已建满' : buildLabel}
@@ -246,6 +247,7 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
                                 color: GROUP_INFO[tile.group!].color,
                               })
                               dispatch({ type: 'SELL_HOUSE', tileId: tile.id })
+                              onClose()
                             }}
                           >
                             卖房 +{money(sellValue)}
@@ -265,6 +267,7 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
                                   color: player.color,
                                 })
                                 dispatch({ type: 'UNMORTGAGE', tileId: tile.id })
+                                onClose()
                               }}
                             >
                               赎回 -{money(redeemCost)}
@@ -282,6 +285,7 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
                                   color: player.color,
                                 })
                                 dispatch({ type: 'MORTGAGE', tileId: tile.id })
+                                onClose()
                               }}
                             >
                               抵押 +{money(mortValue)}

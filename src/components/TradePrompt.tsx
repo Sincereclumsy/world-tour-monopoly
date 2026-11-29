@@ -2,7 +2,6 @@ import { useRef } from 'react'
 import { BOARD } from '../game/board'
 import type { GameState } from '../game/types'
 import type { TradeOffer } from '../online/types'
-import { MiniBoard } from './MiniBoard'
 
 interface Props {
   state: GameState
@@ -44,10 +43,6 @@ export function TradePrompt({ state, offer, onAccept, onDecline }: Props) {
     offer.requestTravelPasses,
     offer.requestJailCards,
   )
-  const highlight: Record<number, string> = {}
-  for (const id of offer.offerTiles) highlight[id] = '#2F7A76'
-  for (const id of offer.requestTiles) highlight[id] = '#D95D4E'
-
   const respond = (accept: boolean) => {
     if (submitted.current) return
     submitted.current = true
@@ -110,14 +105,6 @@ export function TradePrompt({ state, offer, onAccept, onDecline }: Props) {
               </button>
             </div>
             </div>
-            <aside className="trade-board-aside">
-              <MiniBoard
-                state={state}
-                highlight={highlight}
-                title="交易地图"
-                caption={`前两字 = 城市 · 青边 = ${from.name} 给出 · 红边 = ${to.name} 收进 · 底色 = 归属`}
-              />
-            </aside>
           </div>
         </div>
       </div>

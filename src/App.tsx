@@ -655,6 +655,129 @@ export default function App() {
             onCancelTravel={cancelTravelSelection}
           />
           {celebration && <CenterCelebration key={celebration.id} data={celebration} />}
+
+          <div className="board-dialog-layer">
+            {managing && game.phase === 'roll' && (
+              <PropertyManager
+                state={game}
+                player={game.players[game.current]}
+                dispatch={dispatch}
+                onNotify={notify}
+                onClose={() => setManaging(false)}
+              />
+            )}
+
+            {trading &&
+              (game.phase === 'roll' || game.pending?.type === 'deficit') && (
+                <TradePanel
+                  state={game}
+                  player={
+                    game.pending?.type === 'deficit'
+                      ? game.players[game.pending.debtorId]
+                      : game.players[game.current]
+                  }
+                  dispatch={dispatch}
+                  onNotify={notify}
+                  onClose={() => setTrading(false)}
+                  online={onlineActive}
+                  onPropose={(proposal) => online.proposeTrade(proposal)}
+                />
+              )}
+
+            {acquiring && game.phase === 'roll' && (
+              <AcquirePanel
+                state={game}
+                player={game.players[game.current]}
+                dispatch={dispatch}
+                onNotify={notify}
+                onClose={() => setAcquiring(false)}
+              />
+            )}
+
+            {game.pending?.type === 'auction' && (
+              <AuctionPanel
+                state={game}
+                pending={game.pending}
+                dispatch={dispatch}
+                onNotify={notify}
+                onCelebrate={celebrate}
+                online={onlineActive}
+                localPlayerId={online.localPlayerId}
+              />
+            )}
+
+            {game.pending?.type === 'maintenance' && (
+              <MaintenanceDialog state={game} dispatch={dispatch} />
+            )}
+
+            {(game.pending?.type === 'cardBlock' ||
+              game.pending?.type === 'cardParity' ||
+              game.pending?.type === 'cardDuel') && (
+              <CardChoiceDialog
+                state={game}
+                dispatch={dispatch}
+                online={onlineActive}
+                localPlayerId={online.localPlayerId}
+              />
+            )}
+
+            {game.pending?.type === 'deficit' &&
+              debtReveal &&
+              !trading &&
+              !online.incomingTrade &&
+              !online.incomingCooperation &&
+              !online.watchingTrade && (
+                <DebtDialog
+                  state={game}
+                  dispatch={dispatch}
+                  online={onlineActive}
+                  localPlayerId={online.localPlayerId}
+                  onOpenTrade={() => setTrading(true)}
+                />
+              )}
+
+            {onlineActive &&
+              online.watchingTrade &&
+              online.localPlayerId !== online.watchingTrade.toId &&
+              !online.incomingTrade &&
+              !trading && (
+                <TradeWatchPanel
+                  state={game}
+                  offer={online.watchingTrade}
+                  localPlayerId={online.localPlayerId}
+                />
+              )}
+
+            {cooperationDialog &&
+              game.phase !== 'gameover' &&
+              (cooperationDialog === 'end' || !onlineActive) && (
+                <CooperationPanel
+                  state={game}
+                  mode={cooperationDialog}
+                  dispatch={dispatch}
+                  onNotify={notify}
+                  onClose={() => setCooperationDialog(null)}
+                />
+              )}
+
+            {onlineActive && online.incomingCooperation && (
+              <CooperationPrompt
+                state={game}
+                offer={online.incomingCooperation}
+                onAccept={() => online.respondCooperation(true)}
+                onDecline={() => online.respondCooperation(false)}
+              />
+            )}
+
+            {onlineActive && online.incomingTrade && (
+              <TradePrompt
+                state={game}
+                offer={online.incomingTrade}
+                onAccept={() => online.respondTrade(true)}
+                onDecline={() => online.respondTrade(false)}
+              />
+            )}
+          </div>
         </Board>
 
         <SidePanel
@@ -682,126 +805,6 @@ export default function App() {
           />
         )}
 
-        {managing && game.phase === 'roll' && (
-          <PropertyManager
-            state={game}
-            player={game.players[game.current]}
-            dispatch={dispatch}
-            onNotify={notify}
-            onClose={() => setManaging(false)}
-          />
-        )}
-
-        {trading &&
-          (game.phase === 'roll' || game.pending?.type === 'deficit') && (
-            <TradePanel
-              state={game}
-              player={
-                game.pending?.type === 'deficit'
-                  ? game.players[game.pending.debtorId]
-                  : game.players[game.current]
-              }
-              dispatch={dispatch}
-              onNotify={notify}
-              onClose={() => setTrading(false)}
-              online={onlineActive}
-              onPropose={(proposal) => online.proposeTrade(proposal)}
-            />
-          )}
-
-        {acquiring && game.phase === 'roll' && (
-          <AcquirePanel
-            state={game}
-            player={game.players[game.current]}
-            dispatch={dispatch}
-            onNotify={notify}
-            onClose={() => setAcquiring(false)}
-          />
-        )}
-
-        {game.pending?.type === 'auction' && (
-          <AuctionPanel
-            state={game}
-            pending={game.pending}
-            dispatch={dispatch}
-            onNotify={notify}
-            onCelebrate={celebrate}
-            online={onlineActive}
-            localPlayerId={online.localPlayerId}
-          />
-        )}
-
-        {game.pending?.type === 'maintenance' && (
-          <MaintenanceDialog state={game} dispatch={dispatch} />
-        )}
-
-        {(game.pending?.type === 'cardBlock' ||
-          game.pending?.type === 'cardParity' ||
-          game.pending?.type === 'cardDuel') && (
-          <CardChoiceDialog
-            state={game}
-            dispatch={dispatch}
-            online={onlineActive}
-            localPlayerId={online.localPlayerId}
-          />
-        )}
-
-        {game.pending?.type === 'deficit' &&
-          debtReveal &&
-          !trading &&
-          !online.incomingTrade &&
-          !online.incomingCooperation &&
-          !online.watchingTrade && (
-            <DebtDialog
-              state={game}
-              dispatch={dispatch}
-              online={onlineActive}
-              localPlayerId={online.localPlayerId}
-              onOpenTrade={() => setTrading(true)}
-            />
-          )}
-
-        {onlineActive &&
-          online.watchingTrade &&
-          online.localPlayerId !== online.watchingTrade.toId &&
-          !online.incomingTrade &&
-          !trading && (
-            <TradeWatchPanel
-              state={game}
-              offer={online.watchingTrade}
-              localPlayerId={online.localPlayerId}
-            />
-          )}
-
-        {cooperationDialog &&
-          game.phase !== 'gameover' &&
-          (cooperationDialog === 'end' || !onlineActive) && (
-            <CooperationPanel
-              state={game}
-              mode={cooperationDialog}
-              dispatch={dispatch}
-              onNotify={notify}
-              onClose={() => setCooperationDialog(null)}
-            />
-          )}
-
-        {onlineActive && online.incomingCooperation && (
-          <CooperationPrompt
-            state={game}
-            offer={online.incomingCooperation}
-            onAccept={() => online.respondCooperation(true)}
-            onDecline={() => online.respondCooperation(false)}
-          />
-        )}
-
-        {onlineActive && online.incomingTrade && (
-          <TradePrompt
-            state={game}
-            offer={online.incomingTrade}
-            onAccept={() => online.respondTrade(true)}
-            onDecline={() => online.respondTrade(false)}
-          />
-        )}
       </div>
 
       {game.mode === 'bank' && game.phase === 'bank' && (
