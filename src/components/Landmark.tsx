@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 /**
- * 26 座城市的地标剪影。渲染在格子底部，以很低的透明度作为霓虹水印。
+ * 27 座城市的地标剪影。渲染在格子底部，以很低的透明度作为霓虹水印。
  * 统一使用 100 × 60 的坐标系，地面基线在 y = 57。
  */
 export function Landmark({ id }: { id: number }) {
@@ -150,6 +150,18 @@ export function Landmark({ id }: { id: number }) {
       )
       break
 
+    case 18: // 广东 · 广州塔
+      art = (
+        <g>
+          <path d="M38 57c0-17 4-29 12-29s12 12 12 29h-5c0-14-3-24-7-24s-7 10-7 24Z" />
+          <path d="M42 26h16M43 34h14M45 42h10" fill="none" stroke="currentColor" strokeWidth="1" opacity=".45" />
+          <rect x="16" y="44" width="11" height="13" opacity=".55" />
+          <rect x="73" y="40" width="12" height="17" opacity=".55" />
+          <path d="M50 28V8" fill="none" stroke="currentColor" strokeWidth="1" />
+        </g>
+      )
+      break
+
     case 19: // 北京 · 天坛
       art = (
         <g>
@@ -177,6 +189,7 @@ export function Landmark({ id }: { id: number }) {
       )
       break
 
+    case 22: // 香港 · 中银大厦（香港现在位于原命运格）
     case 23: // 香港 · 中银大厦
       art = (
         <g>
@@ -203,6 +216,7 @@ export function Landmark({ id }: { id: number }) {
       )
       break
 
+    case 25: // 里昂 · 富维耶圣母院（里昂现在位于原命运格）
     case 26: // 里昂 · 富维耶圣母院
       art = (
         <g>

@@ -79,7 +79,7 @@ export function Setup({ onStart, onOpenOnline }: Props) {
           <p className="hero-tagline">买下世界名城，让同行的人付过路费。</p>
 
           <ul className="hero-features">
-            <li>9 个国家 · 26 座名城</li>
+            <li>9 个国家 · 27 座名城 · 中国 4 城</li>
             <li>地产争夺 · 经典资产排名</li>
             <li>银行危机 · 1 银行对抗 3 富翁</li>
           </ul>
