@@ -1620,6 +1620,14 @@ function resolveTile(s: GameState, p: Player, tileId: number, depth: number, ctx
       ctx.msgs.push('被直接送进监狱。')
       return
 
+    case 'bonus': {
+      const amount = tile.amount ?? 0
+      gainCash(s, p, amount, `领取${tile.name}`)
+      if ((s.phase as GameState['phase']) === 'gameover') return
+      ctx.msgs.push(`领取${tile.name} $${amount}。`)
+      return
+    }
+
     case 'tax': {
       const isVat = tile.taxMode === 'vat'
       const percent = tile.taxPercent ?? INCOME_TAX_PERCENT

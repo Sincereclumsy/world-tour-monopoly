@@ -175,6 +175,15 @@ export function Tile({
           </div>
         )}
 
+        {tile.type === 'bonus' && (
+          <>
+            <span className={`tile-name ${tile.name.length >= 4 ? 'is-long' : ''}`}>
+              {tile.name}
+            </span>
+            <span className="tile-price is-bonus">+${tile.amount ?? 0}</span>
+          </>
+        )}
+
         {tile.type === 'tax' && (
           <>
             <span className="tile-name">{tile.name}</span>

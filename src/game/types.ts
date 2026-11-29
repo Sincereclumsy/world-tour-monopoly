@@ -16,6 +16,7 @@ export type TileType =
   | 'property'
   | 'chance'
   | 'chest'
+  | 'bonus'
   | 'tax'
   | 'jail'
   | 'travel'
