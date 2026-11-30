@@ -1,0 +1,471 @@
+/* ========================= mobile / landscape ========================= */
+
+.orientation-hint {
+  display: none;
+}
+
+@media (max-width: 1000px) and (orientation: portrait) {
+  .orientation-hint {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 22px;
+    background:
+      radial-gradient(circle at 50% 18%, rgba(217, 164, 65, 0.18), transparent 42%),
+      linear-gradient(155deg, #f7ecd8, #e9d8ba);
+  }
+
+  .orientation-card {
+    width: min(330px, 100%);
+    padding: 26px 22px 22px;
+    border: 1px solid #d8c6aa;
+    border-radius: 20px;
+    background: #fffaf0;
+    box-shadow: 0 24px 60px rgba(83, 68, 44, 0.24);
+    text-align: center;
+  }
+
+  .orientation-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 14px;
+    border: 1px dashed var(--brass);
+    border-radius: 50%;
+    color: var(--teal);
+    font-size: 30px;
+    transform: rotate(-18deg);
+  }
+
+  .orientation-card h2 {
+    margin: 5px 0 8px;
+    color: var(--ink);
+    font-family: var(--display);
+    font-size: 28px;
+    font-weight: 500;
+  }
+
+  .orientation-card p {
+    margin: 0 0 18px;
+    color: #817660;
+    font-size: 11px;
+    line-height: 1.65;
+  }
+
+  .orientation-card .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 1000px) {
+  /* Contract panels become real full-screen action sheets, with a scrollable
+     body and a footer that always stays reachable. */
+  .board-dialog-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    background: rgba(39, 31, 20, 0.42);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    pointer-events: auto;
+  }
+
+  .board-dialog-layer .manager-overlay {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    pointer-events: auto;
+  }
+
+  .board-dialog-layer .manager-panel {
+    display: flex;
+    flex-direction: column;
+    width: min(760px, 100%);
+    max-width: 100%;
+    max-height: 100%;
+    margin: auto;
+    border-radius: 14px;
+    pointer-events: auto;
+  }
+
+  .board-dialog-layer .manager-head {
+    flex: 0 0 auto;
+    padding: 12px 16px 10px;
+  }
+
+  .board-dialog-layer .manager-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 11px 16px;
+  }
+
+  .board-dialog-layer .manager-foot {
+    flex: 0 0 auto;
+    z-index: 3;
+    padding: 9px 16px max(9px, env(safe-area-inset-bottom));
+    background: #fffaf0;
+    box-shadow: 0 -8px 18px rgba(83, 68, 44, 0.08);
+  }
+
+  .board-dialog-layer .manager-foot .btn,
+  .board-dialog-layer .manager-foot-actions .btn {
+    min-height: 36px;
+  }
+
+  .board-dialog-layer .auction-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .board-dialog-layer .auction-actions {
+    flex: 0 0 auto;
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    padding: 9px 14px max(10px, env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 18px rgba(83, 68, 44, 0.08);
+  }
+
+  .board-dialog-layer .trade-confirm-actions {
+    position: sticky;
+    bottom: -11px;
+    z-index: 3;
+    margin: 10px -16px -11px;
+    padding: 9px 16px max(10px, env(safe-area-inset-bottom));
+    background: #fffaf0;
+    border-top: 1px solid #e4d6bd;
+  }
+
+  .board-dialog-layer .trade-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .board-dialog-layer .trade-special-counts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  /* Main chance / buy / travel / ack cards become bottom sheets on a phone.
+     The board remains visible above the sheet. */
+  .center-inner > .event-card {
+    position: fixed;
+    left: 50%;
+    right: auto;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    z-index: 115;
+    width: min(680px, calc(100vw - 16px));
+    max-height: min(68dvh, 430px);
+    margin: 0;
+    padding: 14px 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    transform: translateX(-50%);
+    border-radius: 14px;
+    box-shadow: 0 18px 48px rgba(50, 40, 20, 0.3);
+  }
+
+  .center-inner > .event-card .event-actions {
+    position: sticky;
+    bottom: -14px;
+    z-index: 2;
+    margin: 10px -16px -14px;
+    padding: 9px 16px calc(11px + env(safe-area-inset-bottom));
+    border-top: 1px solid #e4d6bd;
+    background: linear-gradient(180deg, rgba(255, 250, 240, 0.94), #fffaf0 40%);
+  }
+
+  .center-inner > .event-card .event-actions .btn {
+    min-height: 38px;
+    flex: 1 1 auto;
+  }
+
+  .center-inner > .event-card.travel-choice-card.is-selecting {
+    max-height: 34dvh;
+  }
+
+  .center-inner > .event-card .event-title-row {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .center-inner > .event-card .event-title {
+    font-size: 18px;
+  }
+
+  .center-inner > .event-card .event-stats {
+    margin: 7px 0;
+  }
+
+  .center-inner > .event-card .event-note {
+    font-size: 9px;
+    line-height: 1.5;
+  }
+
+  .center-inner > .event-card .card-draw-text {
+    font-size: 11px;
+    line-height: 1.55;
+  }
+}
+
+@media (max-width: 1000px) and (orientation: landscape) and (max-height: 620px) {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .app {
+    --board-size: min(calc(100dvh - 16px), 52vw);
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px;
+    overflow: hidden;
+  }
+
+  .board-frame {
+    width: var(--board-size);
+    padding: 6px;
+    border-radius: 14px;
+  }
+
+  .board {
+    border-radius: 9px;
+  }
+
+  .board-center {
+    padding: 4px;
+  }
+
+  .center-inner {
+    gap: 4px;
+  }
+
+  .planet-system {
+    width: 74%;
+  }
+
+  .center-hud {
+    display: none;
+  }
+
+  .die {
+    width: 32px;
+  }
+
+  .turn-line {
+    padding: 3px 8px;
+    gap: 4px;
+  }
+
+  .roll-btn {
+    padding: 10px 16px;
+  }
+
+  .side {
+    width: auto;
+    flex: 1 1 0;
+    min-width: 0;
+    height: calc(100dvh - 16px);
+    max-height: calc(100dvh - 16px);
+    align-self: center;
+    gap: 8px;
+    padding: 12px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .side-head {
+    padding-bottom: 8px;
+  }
+
+  .side-head h2 {
+    font-size: 18px;
+  }
+
+  .side-actions {
+    gap: 4px;
+  }
+
+  .side .players {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .player-row {
+    padding: 7px;
+  }
+
+  .wealth-rank {
+    font-size: 8px;
+  }
+
+  .player-cash {
+    font-size: 18px;
+  }
+
+  .player-meta {
+    font-size: 8px;
+  }
+
+  .prop-strip {
+    margin-top: 4px;
+  }
+
+  .coop-active,
+  .coop-alert {
+    padding: 9px;
+  }
+
+  .log-panel {
+    min-height: 100px;
+  }
+
+  .log-list {
+    max-height: 110px;
+  }
+
+  /* Setup becomes a single, scrollable sheet in landscape. */
+  .setup {
+    min-height: 100dvh;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .setup-layout {
+    width: min(760px, 100%);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    align-items: start;
+  }
+
+  .setup-hero {
+    display: none;
+  }
+
+  .setup-panel {
+    width: min(700px, 100%);
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 18px;
+  }
+
+  .setup-panel::after {
+    display: none;
+  }
+
+  .setup-panel-head h2 {
+    font-size: 24px;
+  }
+
+  .mode-select {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .mode-card {
+    padding: 11px;
+  }
+
+  .mode-card strong {
+    font-size: 18px;
+  }
+
+  .start-btn {
+    margin-top: 12px;
+  }
+
+  .online-entry-btn {
+    margin-top: 8px;
+  }
+
+  .setup-foot {
+    font-size: 8px;
+  }
+
+  .online-screen {
+    min-height: 100dvh;
+    padding: 8px;
+    align-items: center;
+  }
+
+  .online-card {
+    width: min(760px, 100%);
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 18px;
+  }
+
+  .rules-overlay {
+    padding: 8px;
+  }
+
+  .rules-panel {
+    width: min(980px, 100%);
+    max-height: calc(100dvh - 16px);
+  }
+
+  .overlay {
+    padding: 8px;
+  }
+
+  .overlay-card {
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .bank-panel {
+    width: min(760px, 100%);
+    max-height: calc(100dvh - 16px);
+  }
+
+  .bank-body {
+    flex: 1 1 auto;
+    max-height: none;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .bank-offer-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .bank-land-list {
+    max-height: 130px;
+  }
+
+  .bank-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bank-foot {
+    flex: 0 0 auto;
+    padding-bottom: max(9px, env(safe-area-inset-bottom));
+  }
+}
