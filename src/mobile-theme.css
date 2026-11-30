@@ -1,67 +1,5 @@
 /* ========================= mobile / landscape ========================= */
 
-.orientation-hint {
-  display: none;
-}
-
-@media (max-width: 1000px) and (max-aspect-ratio: 1/1) {
-  .orientation-hint {
-    position: fixed;
-    inset: 0;
-    z-index: 300;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 22px;
-    background:
-      radial-gradient(circle at 50% 18%, rgba(217, 164, 65, 0.18), transparent 42%),
-      linear-gradient(155deg, #f7ecd8, #e9d8ba);
-  }
-
-  .orientation-card {
-    width: min(330px, 100%);
-    padding: 26px 22px 22px;
-    border: 1px solid #d8c6aa;
-    border-radius: 20px;
-    background: #fffaf0;
-    box-shadow: 0 24px 60px rgba(83, 68, 44, 0.24);
-    text-align: center;
-  }
-
-  .orientation-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 58px;
-    height: 58px;
-    margin: 0 auto 14px;
-    border: 1px dashed var(--brass);
-    border-radius: 50%;
-    color: var(--teal);
-    font-size: 30px;
-    transform: rotate(-18deg);
-  }
-
-  .orientation-card h2 {
-    margin: 5px 0 8px;
-    color: var(--ink);
-    font-family: var(--display);
-    font-size: 28px;
-    font-weight: 500;
-  }
-
-  .orientation-card p {
-    margin: 0 0 18px;
-    color: #817660;
-    font-size: 11px;
-    line-height: 1.65;
-  }
-
-  .orientation-card .btn {
-    width: 100%;
-  }
-}
-
 @media (max-width: 1000px) {
   /* Contract panels become real full-screen action sheets, with a scrollable
      body and a footer that always stays reachable. */
@@ -467,5 +405,59 @@
   .bank-foot {
     flex: 0 0 auto;
     padding-bottom: max(9px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 1000px) {
+  .online-screen {
+    min-height: 100dvh;
+    padding: 10px;
+    align-items: center;
+  }
+
+  .online-card {
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .overlay {
+    padding: 10px;
+  }
+
+  .overlay-card {
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 720px) and (max-aspect-ratio: 1/1) {
+  .setup {
+    min-height: 100dvh;
+    padding: 16px 12px;
+    align-items: flex-start;
+  }
+
+  .setup-layout {
+    width: 100%;
+    gap: 16px;
+  }
+
+  .setup-hero {
+    display: none;
+  }
+
+  .setup-panel {
+    width: 100%;
+    padding: 22px 18px;
+  }
+
+  .setup-panel-head h2 {
+    font-size: 24px;
+  }
+
+  .setup-foot {
+    font-size: 9px;
   }
 }

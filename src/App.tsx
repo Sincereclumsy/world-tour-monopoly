@@ -16,7 +16,6 @@ import { DebtDialog } from './components/DebtDialog'
 import { GameOver } from './components/GameOver'
 import { MaintenanceDialog } from './components/MaintenanceDialog'
 import { OnlineLobby } from './components/OnlineLobby'
-import { OrientationHint } from './components/OrientationHint'
 import { PropertyManager } from './components/PropertyManager'
 import { RulesPanel } from './components/RulesPanel'
 import { Setup } from './components/Setup'
@@ -599,7 +598,6 @@ export default function App() {
             <span className="rules-launch-mark">?</span>
             规则
           </button>
-          <OrientationHint />
           {rulesOpen && <RulesPanel onClose={() => setRulesOpen(false)} />}
         </>
       )
@@ -624,7 +622,6 @@ export default function App() {
           <span className="rules-launch-mark">?</span>
           规则
         </button>
-        <OrientationHint />
         {rulesOpen && <RulesPanel onClose={() => setRulesOpen(false)} />}
       </>
     )
@@ -823,8 +820,6 @@ export default function App() {
           canAct={!onlineActive}
         />
       )}
-
-      <OrientationHint />
       {toast && <Toast key={toast.id} toast={toast} />}
       {rulesOpen && <RulesPanel onClose={() => setRulesOpen(false)} />}
       {online.connectionNotice && (
