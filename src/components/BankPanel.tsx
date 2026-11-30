@@ -5,6 +5,7 @@ import {
   GROUP_INFO,
   houseInvestment,
 } from '../game/board'
+import { bankPolicyById } from '../game/bank'
 import type { Action, GameState } from '../game/types'
 
 interface Props {
@@ -55,6 +56,11 @@ export function BankPanel({ state, dispatch, canAct = true }: Props) {
     [state],
   )
   const projectedDividend = Math.round(teamValue * BANK_DIVIDEND_RATE)
+  const policy = bank?.policyCard ? bankPolicyById(bank.policyCard) : null
+  const activeEffects: string[] = []
+  if (bank?.buildFrozenRound === state.round) activeEffects.push('冻结建设')
+  if (bank?.dividendHalfRound === state.round) activeEffects.push('托管收益减半')
+  if (bank?.tollBoostRound === state.round) activeEffects.push('过路费 +50%')
 
   useEffect(() => {
     if (!selectedTile) return
@@ -114,6 +120,38 @@ export function BankPanel({ state, dispatch, canAct = true }: Props) {
               <strong>−{money(bank.lastDividend)}</strong>
             </div>
           </div>
+
+          {activeEffects.length > 0 && (
+            <div className="bank-active-effects">
+              本轮生效：{activeEffects.join(' · ')}
+            </div>
+          )}
+
+          {policy && (
+            <div className="bank-policy">
+              <div className="bank-policy-main">
+                <span className="side-kicker">POLICY CARD · {policy.en}</span>
+                <h3>{policy.name}</h3>
+                <p>{policy.text}</p>
+              </div>
+              <div className="bank-policy-actions">
+                <button
+                  className="btn ghost sm"
+                  disabled={!canAct}
+                  onClick={() => dispatch({ type: 'BANK_SKIP_POLICY' })}
+                >
+                  跳过
+                </button>
+                <button
+                  className="btn primary sm"
+                  disabled={!canAct}
+                  onClick={() => dispatch({ type: 'BANK_PLAY_POLICY' })}
+                >
+                  打出政策
+                </button>
+              </div>
+            </div>
+          )}
 
           <p className="manager-tip bank-tip">
             选择一块银行地产挂牌。团队可以按挂牌价买下；如果没人买，土地继续归银行，

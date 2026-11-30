@@ -147,10 +147,14 @@ export function Board({
           const owner =
             ownerId != null && !state.players[ownerId].bankrupt ? state.players[ownerId] : null
           const bankOwned = Boolean(state.bank?.land.includes(tile.id))
-          const bankToll = Math.max(
+          const baseToll = Math.max(
             BANK_LAND_TOLL_MIN,
             Math.round((tile.price ?? 0) * BANK_LAND_TOLL_RATE),
           )
+          const bankToll =
+            state.bank?.tollBoostRound === state.round
+              ? Math.round(baseToll * 1.5)
+              : baseToll
           const chips = state.players.filter((p) => !p.bankrupt && display[p.id] === tile.id)
           const renderTile =
             tile.type === 'chance' && state.chanceDeck.length === 0

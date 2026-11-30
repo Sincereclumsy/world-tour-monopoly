@@ -137,10 +137,14 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
                   const redeemCost = Math.ceil(mortValue * 1.1)
 
                   const blocked = (state.blockedTiles[tile.id] ?? 0) > state.round
+                  const buildFrozen =
+                    state.mode === 'bank' &&
+                    state.bank?.buildFrozenRound === state.round
                   const canBuild =
                     group.combinedComplete &&
                     !anyMortgaged &&
                     !blocked &&
+                    !buildFrozen &&
                     level < HOTEL_LEVEL &&
                     level <= minLevel &&
                     player.cash >= cost
@@ -151,6 +155,7 @@ export function PropertyManager({ state, player, dispatch, onNotify, onClose }: 
 
                   let buildReason = ''
                   if (!group.combinedComplete) buildReason = '需集齐同国城市'
+                  else if (buildFrozen) buildReason = '银行冻结建设中'
                   else if (blocked) buildReason = '城市封锁中'
                   else if (anyMortgaged) buildReason = '同组有抵押地产'
                   else if (level >= HOTEL_LEVEL) buildReason = '已建满旅馆'

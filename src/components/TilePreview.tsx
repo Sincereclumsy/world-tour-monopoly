@@ -40,10 +40,14 @@ export function TilePreview({ state, tileId, style }: Props) {
       ? state.players[ownerId]
       : null
   const bankOwned = Boolean(state.bank?.land.includes(tile.id))
-  const bankToll = Math.max(
+  const baseBankToll = Math.max(
     BANK_LAND_TOLL_MIN,
     Math.round((tile.price ?? 0) * BANK_LAND_TOLL_RATE),
   )
+  const bankToll =
+    state.bank?.tollBoostRound === state.round
+      ? Math.round(baseBankToll * 1.5)
+      : baseBankToll
   const bankOfferPrice =
     state.bank?.offerTileId === tile.id ? state.bank.offerPrice : null
   const group = tile.group ? GROUP_INFO[tile.group] : null

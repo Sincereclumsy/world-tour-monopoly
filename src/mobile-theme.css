@@ -461,3 +461,54 @@
     font-size: 9px;
   }
 }
+
+@media (max-width: 1000px) and (min-aspect-ratio: 1/1) and (max-height: 620px) {
+  .bank-policy {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px 10px;
+  }
+
+  .bank-policy-main h3 {
+    font-size: 18px;
+  }
+
+  .bank-policy-actions {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 1000px) {
+  .bank-panel {
+    width: min(760px, 100%);
+    max-height: calc(100dvh - 20px);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .bank-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .bank-offer-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .bank-land-list {
+    grid-template-columns: 1fr;
+    max-height: 180px;
+  }
+
+  .bank-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bank-foot {
+    flex: 0 0 auto;
+    padding-bottom: max(9px, env(safe-area-inset-bottom));
+  }
+}

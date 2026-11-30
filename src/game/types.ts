@@ -119,6 +119,12 @@ export interface BankState {
   offerPrice: number
   rewardedGroups: GroupId[]
   lastDividend: number
+  policyDeck: string[]
+  policyCard: string | null
+  lastPolicy: string | null
+  buildFrozenRound: number | null
+  dividendHalfRound: number | null
+  tollBoostRound: number | null
   name: string
   color: string
 }
@@ -248,6 +254,8 @@ export type Action =
   | { type: 'TRAVEL_DECLINE' }
   | { type: 'BANK_OFFER'; tileId: number; price: number }
   | { type: 'BANK_SKIP_OFFER' }
+  | { type: 'BANK_PLAY_POLICY' }
+  | { type: 'BANK_SKIP_POLICY' }
   | { type: 'BUY_BANK_OFFER' }
   | { type: 'BUY_BANK_LAND' }
   | { type: 'PAY_BANK_TOLL' }

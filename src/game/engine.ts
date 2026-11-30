@@ -50,6 +50,7 @@ import {
   findCard,
   type CardDef,
 } from './cards'
+import { BANK_POLICY_DECK, bankPolicyById } from './bank'
 import type {
   Action,
   Cooperation,
@@ -121,6 +122,12 @@ export function createGame(
           offerPrice: 0,
           rewardedGroups: [],
           lastDividend: 0,
+          policyDeck: [...BANK_POLICY_DECK],
+          policyCard: null,
+          lastPolicy: null,
+          buildFrozenRound: null,
+          dividendHalfRound: null,
+          tollBoostRound: null,
           name: options.bankName?.trim() || '银行',
           color: options.bankColor ?? '#B58A3C',
         }
@@ -160,6 +167,7 @@ export function createGame(
     endReason: null,
   }
 
+  drawBankPolicy(state)
   refreshWealthRanking(state)
   return state
 }
@@ -322,6 +330,10 @@ export function reduce(state: GameState, action: Action): GameState {
       return doBankOffer(s, action.tileId, action.price)
     case 'BANK_SKIP_OFFER':
       return doBankSkipOffer(s)
+    case 'BANK_PLAY_POLICY':
+      return doPlayBankPolicy(s)
+    case 'BANK_SKIP_POLICY':
+      return doSkipBankPolicy(s)
     case 'BUY_BANK_OFFER':
       return doBuyBankOffer(s)
     case 'BUY_BANK_LAND':
@@ -389,11 +401,14 @@ function isBankLand(s: GameState, tileId: number): boolean {
   return s.mode === 'bank' && Boolean(s.bank?.land.includes(tileId))
 }
 
-function bankLandToll(tile: TileDef): number {
-  return Math.max(
+function bankLandToll(s: GameState, tile: TileDef): number {
+  const base = Math.max(
     BANK_LAND_TOLL_MIN,
     Math.round((tile.price ?? 0) * BANK_LAND_TOLL_RATE),
   )
+  return s.bank?.tollBoostRound === s.round
+    ? Math.round(base * 1.5)
+    : base
 }
 
 function teamGroupComplete(s: GameState, group: GroupId): boolean {
@@ -403,6 +418,22 @@ function teamGroupComplete(s: GameState, group: GroupId): boolean {
 function firstActiveTycoon(s: GameState): number {
   const index = s.players.findIndex((player) => !player.bankrupt)
   return index >= 0 ? index : 0
+}
+
+function drawBankPolicy(s: GameState) {
+  if (s.mode !== 'bank' || !s.bank || s.bank.policyCard) return
+  if (s.bank.policyDeck.length === 0) {
+    s.bank.policyDeck = [...BANK_POLICY_DECK]
+  }
+  const index = Math.floor(Math.random() * s.bank.policyDeck.length)
+  const cardId = s.bank.policyDeck[index]
+  s.bank.policyDeck = [
+    ...s.bank.policyDeck.slice(0, index),
+    ...s.bank.policyDeck.slice(index + 1),
+  ]
+  s.bank.policyCard = cardId
+  const card = bankPolicyById(cardId)
+  if (card) addLog(s, `${s.bank.name} 抽到政策「${card.name}」。`)
 }
 
 function beginTycoonTurn(s: GameState, next: number) {
@@ -557,6 +588,88 @@ function doBankSkipOffer(s: GameState): GameState {
   s.bank.offerPrice = 0
   addLog(s, `${s.bank.name}本轮不挂牌，继续收取银行地产过路费。`)
   beginTycoonTurn(s, firstActiveTycoon(s))
+  return s
+}
+
+function doPlayBankPolicy(s: GameState): GameState {
+  if (s.phase !== 'bank' || s.mode !== 'bank' || !s.bank) return s
+  const card = s.bank.policyCard
+    ? bankPolicyById(s.bank.policyCard)
+    : null
+  if (!card) return s
+
+  s.bank.policyCard = null
+  s.bank.lastPolicy = card.name
+
+  switch (card.id) {
+    case 'propertyTax': {
+      let total = 0
+      for (const player of s.players) {
+        if (player.bankrupt) continue
+        let tax = 0
+        for (const tile of BOARD) {
+          if (
+            tile.type !== 'property' ||
+            s.ownership[tile.id] !== player.id
+          ) {
+            continue
+          }
+          const value =
+            (tile.price ?? 0) +
+            houseInvestment(tile, s.houses[tile.id] ?? 0)
+          tax += Math.max(10, Math.round(value * 0.03))
+        }
+        const amount = Math.max(0, Math.min(player.cash, tax))
+        if (amount <= 0) continue
+        player.cash -= amount
+        bankCredit(s, amount, `${player.name} 缴纳地产税`)
+        total += amount
+      }
+      addLog(
+        s,
+        `${s.bank.name} 执行「地产税」，本轮共征收 $${total}。`,
+      )
+      return s
+    }
+    case 'freezeBuild':
+      s.bank.buildFrozenRound = s.round
+      addLog(s, `${s.bank.name} 执行「冻结建设」，本轮富翁不能盖房。`)
+      return s
+    case 'marketWinter':
+      s.bank.dividendHalfRound = s.round
+      addLog(s, `${s.bank.name} 执行「市场寒冬」，本轮托管收益减半。`)
+      return s
+    case 'tollSurge':
+      s.bank.tollBoostRound = s.round
+      addLog(s, `${s.bank.name} 执行「过路费上涨」，本轮银行地产过路费 +50%。`)
+      return s
+    case 'audit': {
+      const target = [...s.players]
+        .filter((player) => !player.bankrupt)
+        .sort((a, b) => b.cash - a.cash)[0]
+      if (!target) return s
+      const amount = Math.max(
+        0,
+        Math.min(target.cash, Math.max(100, Math.round(target.cash * 0.1))),
+      )
+      if (amount <= 0) return s
+      target.cash -= amount
+      bankCredit(s, amount, `${target.name} 接受审计`)
+      addLog(
+        s,
+        `${s.bank.name} 审计 ${target.name}，征收 $${amount}。`,
+      )
+      return s
+    }
+  }
+  return s
+}
+
+function doSkipBankPolicy(s: GameState): GameState {
+  if (s.phase !== 'bank' || s.mode !== 'bank' || !s.bank) return s
+  if (!s.bank.policyCard) return s
+  s.bank.policyCard = null
+  addLog(s, `${s.bank.name} 跳过本轮政策卡。`)
   return s
 }
 
@@ -890,6 +1003,7 @@ function doBuild(s: GameState, tileId: number): GameState {
   const tile = BOARD[tileId]
   if (tile.type !== 'property' || !tile.group) return s
   if (isTileBlocked(s, tile.id)) return s
+  if (s.bank?.buildFrozenRound === s.round) return s
 
   const ownerId = s.ownership[tile.id]
   if (s.mode === 'bank') {
@@ -1495,6 +1609,7 @@ function settleBankRound(s: GameState) {
   }
 
   let totalDividend = 0
+  const winter = bank.dividendHalfRound === s.round
   for (const player of s.players) {
     if (player.bankrupt) continue
     let dividend = 0
@@ -1507,6 +1622,7 @@ function settleBankRound(s: GameState) {
       }
       dividend += Math.round(value * BANK_DIVIDEND_RATE)
     }
+    if (winter) dividend = Math.round(dividend * 0.5)
     if (dividend <= 0) continue
     if (!bankDebit(s, dividend, `${player.name} 地产托管收益`)) return
     player.cash += dividend
@@ -1516,7 +1632,10 @@ function settleBankRound(s: GameState) {
 
   bank.lastDividend = totalDividend
   if (totalDividend > 0) {
-    addLog(s, `本轮团队从银行获得托管收益 $${totalDividend}。`)
+    addLog(
+      s,
+      `本轮团队从银行获得托管收益 $${totalDividend}${winter ? '（市场寒冬减半）' : ''}。`,
+    )
   }
 }
 
@@ -1578,6 +1697,7 @@ function finishAdvance(s: GameState) {
     }
     s.current = 0
     s.phase = 'bank'
+    drawBankPolicy(s)
     addLog(s, `第 ${s.round} 回合银行阶段：挂牌土地并开始新一轮。`)
     return
   }
@@ -1792,7 +1912,7 @@ function resolveTile(s: GameState, p: Player, tileId: number, depth: number, ctx
       if (s.mode === 'bank' && isBankLand(s, tile.id) && s.bank) {
         const offerActive = s.bank.offerTileId === tile.id
         const price = offerActive ? s.bank.offerPrice : (tile.price ?? 0)
-        const toll = bankLandToll(tile)
+        const toll = bankLandToll(s, tile)
         s.pending = {
           type: 'bankLand',
           tileId: tile.id,
